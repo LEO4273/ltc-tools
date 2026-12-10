@@ -146,7 +146,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 
 <script>
 {
-const VERSIONS=[['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
+const VERSIONS=[['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
 const S=36,R=18,SLOT=100,GY=140,KEY='ltc-genogram-v2',OLDKEY='ltc-genogram-test-v1';
 const STATUS=['已婚','離婚','分居','同居','未婚','喪偶','不詳'];
 const RELS={親密:'#2f8f7f',非常親密:'#2f8f7f',疏離:'#8a8178',衝突:'#c0392b',親密但衝突:'#b05a1e',斷絕:'#444'};
@@ -293,7 +293,7 @@ function build(c,forExport){
       line=`<path d="${d}" fill="none" style="stroke:${c.ln}" stroke-width="1.6" ${dash?`stroke-dasharray="${dash}"`:''}/>`;
       if(u.status==='離婚')line+=`<path d="M${mx-7} ${my+9}l7-18M${mx+1} ${my+9}l7-18" style="stroke:${c.ln}" stroke-width="1.6"/>`;
       if(u.status==='分居')line+=`<path d="M${mx-3} ${my+9}l7-18" style="stroke:${c.ln}" stroke-width="1.6"/>`;
-      if(u.status!=='已婚')line+=`<text x="${mx}" y="${my-8}" text-anchor="middle" font-size="11" style="fill:${c.mut}">${esc(u.status)}</text>`;
+      if(u.status!=='已婚')line+=`<text x="${mx}" y="${my-15}" text-anchor="middle" font-size="11" style="fill:${c.mut}">${esc(u.status)}</text>`;
       if(!forExport){if(sel&&sel.t==='u'&&sel.id===u.id)line+=`<path d="${d}" fill="none" style="stroke:${c.acc}" stroke-width="6" opacity=".4"/>`;
         line+=`<path d="${d}" stroke="transparent" stroke-width="20" fill="none" data-u="${u.id}" style="cursor:pointer"/>`}
       my=Math.max(l.y,r.y)}
@@ -402,7 +402,7 @@ function renderPanel(){
     <div class="sum" id="sumTxt">${esc(summary())}</div>
     <button class="btn w100" data-a="copysum" style="margin-top:8px">複製摘要</button>
     <div class="sec">使用方式</div>
-    <p class="sub">點任一人物：加家人、改設定、加關係線。點婚姻線：改關係狀態、加子女。點關係線：改類型或刪除。拖曳人物可微調，按「排列」回到自動排列。</p>
+    <p class="sub">點任一人物：加家人、改設定、加關係線。點人物或婚姻線都能改婚姻狀態（離婚、分居、同居…）；點婚姻線可加這段關係的子女。點關係線：改類型或刪除。拖曳人物可微調，按「排列」回到自動排列。</p>
     <button class="btn w100" data-a="selcase">選取個案開始編輯</button>
     <div class="sec">版本紀錄</div>
     ${VERSIONS.map(([v,t])=>`<p class="sub" style="margin:0 0 6px"><b>${v}</b>　${t}</p>`).join('')}`;return}
@@ -419,6 +419,7 @@ function renderPanel(){
       <button class="btn" data-a="ch-m">＋兒子</button><button class="btn" data-a="ch-f">＋女兒</button>
     </div>
     ${us.length>1?`<label class="fld"><span>新子女屬於哪段關係</span><select data-cu>${us.map(u=>{const o=other(u,p.id);return`<option value="${u.id}" ${u.id===cu?'selected':''}>${o!=null?'與 '+esc(lb(o)):'單親（配偶未畫）'}</option>`}).join('')}</select></label>`:''}
+    ${us.filter(u=>other(u,p.id)!=null).length?`<div class="sec">婚姻／伴侶狀態</div>${us.filter(u=>other(u,p.id)!=null).map(u=>`<label class="fld"><span>與 ${esc(lb(other(u,p.id)))}</span><select data-us="${u.id}">${STATUS.map(x=>`<option ${u.status===x?'selected':''}>${x}</option>`).join('')}</select></label>`).join('')}`:''}
     <div class="sec">人物設定</div>
     <label class="fld"><span>稱謂（留空＝自動：${esc(auto)}）</span><input type="text" data-f="name" value="${esc(p.name)}" placeholder="${esc(auto)}"></label>
     <div class="fld"><span>性別</span><div class="seg"><button data-a="sex-m" class="${p.sex==='m'?'on':''}">男 □</button><button data-a="sex-f" class="${p.sex==='f'?'on':''}">女 ○</button></div></div>
@@ -480,6 +481,7 @@ panel.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.cu){childUnion[sel.id]=+t.value;return}
   if(t.dataset.c){snap();const p=P(sel.id);if(t.dataset.c==='house'){st.house=t.checked?[...st.house,p.id]:st.house.filter(x=>x!==p.id)}else p[t.dataset.c]=t.checked;update()}
   if(t.dataset.s){snap();(sel.t==='p'?P(sel.id):U(sel.id))[t.dataset.s]=t.value;update()}
+  if(t.dataset.us){snap();U(+t.dataset.us).status=t.value;update();return}
   if(t.dataset.k){snap();kidRec(sel.id).t=t.value;update()}
   if(t.dataset.rt!=null){snap();st.rels.find(r=>r.id===sel.id).type=t.value;update()}});
 function inView(id){const p=L.pos[id];const x=p.x*view.k+view.tx,y=p.y*view.k+view.ty;return x>20&&y>20&&x<stage.clientWidth-20&&y<stage.clientHeight-60}
