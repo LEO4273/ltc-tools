@@ -37,7 +37,7 @@ header .sep{background:rgba(255,255,255,.18)!important}
 <body>
 
 <style>
-header{position:relative;z-index:40;display:flex;justify-content:space-between;padding-top:15px!important;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px max(2vw,12px);border-bottom:1px solid var(--line);background:var(--bg)}
+header{position:relative;z-index:40;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px max(2vw,12px);border-bottom:1px solid var(--line);background:var(--bg)}
 h1{font-size:18px;margin:0;font-weight:700;white-space:nowrap}
 h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
 .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -61,6 +61,17 @@ h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
 <header>
   <h1>家系圖小工具<small id="ver"></small></h1>
   <div class="tools">
+    <button class="btn" id="undo">復原</button>
+    <button class="btn" id="redo">重做</button>
+    <span class="sep"></span>
+    <button class="btn" id="hhBtn">同住</button>
+    <button class="btn" id="arrange" title="清除拖曳調整，回到自動排列">排列</button>
+    <span class="sep"></span>
+    <button class="btn" id="zout" aria-label="縮小">−</button>
+    <button class="btn" id="zin" aria-label="放大">＋</button>
+    <button class="btn" id="fit">全圖</button>
+    <span class="sep"></span>
+    <button class="btn" id="restart">重新開始</button>
     <button class="btn" id="infoBtn">摘要與圖資訊</button>
     <div class="menu" id="expMenu">
       <button class="btn pri" id="expBtn" aria-haspopup="true">匯出與檔案 ▾</button>
@@ -81,15 +92,7 @@ h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
 </header>
 
 <style>
-main{flex:1;display:grid;grid-template-columns:84px minmax(0,1fr) 340px;min-height:0}
-.rail{background:var(--paper);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:10px 8px;overflow-y:auto}
-.rail button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;border-radius:10px;padding:8px 2px;min-height:54px;cursor:pointer;font-size:12px;color:var(--ink)}
-.rail button:hover{background:var(--chip)}
-.rail button:disabled{opacity:.35;cursor:default}
-.rail button.on{background:var(--hh);color:#fff}
-.rail button.on svg{stroke:#fff}
-.rail svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.rail hr{border:0;border-top:1px solid var(--line);margin:4px 6px;width:auto}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 #stage{position:relative;overflow:hidden;background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;touch-action:none;cursor:grab}
 #stage.panning{cursor:grabbing}
 #svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
@@ -101,22 +104,9 @@ main{flex:1;display:grid;grid-template-columns:84px minmax(0,1fr) 340px;min-heig
 .sample{position:absolute;right:12px;top:10px;font-size:12px;color:var(--mut)}
 </style>
 <main>
-  <nav class="rail" aria-label="工具">
-    <button id="undo" title="復原（Ctrl/Cmd+Z）"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>復原</button>
-    <button id="redo" title="重做"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg>重做</button>
-    <hr>
-    <button id="hhBtn" title="圈選同住成員"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>同住</button>
-    <button id="arrange" title="清除拖曳調整，回到自動排列"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>排列</button>
-    <hr>
-    <button id="zin" aria-label="放大"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg>放大</button>
-    <button id="zout" aria-label="縮小"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></svg>縮小</button>
-    <button id="fit" title="顯示整張圖"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>全圖</button>
-    <hr>
-    <button id="restart" title="清除目前的圖，從個案開始"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9"/><path d="M3 4v5h5"/></svg>重新開始</button>
-  </nav>
   <div id="stage">
     <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-    <div id="hint">點人物後，用周圍的橘色＋按鈕加家人；拖曳人物微調位置，拖曳空白處移動畫面</div>
+    <div id="hint">點人物或線條編輯；拖曳人物微調位置，拖曳空白處移動畫面</div>
     <div id="hhBar"><span id="hhTxt">同住模式</span><button id="hhDone">完成</button></div>
     <div class="legend">□ 男　○ 女　全斜線：個案　半斜線：身障　×：死亡　藍框：同住　虛線子女線：收養</div>
     <div class="sample" id="sampleTag"></div>
@@ -140,12 +130,6 @@ main{flex:1;display:grid;grid-template-columns:84px minmax(0,1fr) 340px;min-heig
 .chk{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--acc)}
 .del{margin-top:18px;width:100%;color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
-.addgrid{display:none}
-.tabs{display:flex;gap:4px;margin:4px 0 12px;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;border:0;background:none;padding:10px 4px;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent;font-weight:500;min-height:44px}
-.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
-.tip{font-size:13px;color:var(--mut);background:var(--chip);border-radius:8px;padding:8px 10px;margin:0 0 12px}
-@media(max-width:760px){.addgrid{display:grid}}
 .close{float:right;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mut);padding:4px 8px;min-height:36px}
 .inl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:8px}
 .rl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:var(--paper);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:14px}
@@ -153,10 +137,7 @@ main{flex:1;display:grid;grid-template-columns:84px minmax(0,1fr) 340px;min-heig
 .sum{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.7}
 .w100{width:100%}
 @media(max-width:760px){
-  main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
-  .rail{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;padding:4px 6px}
-  .rail button{min-width:58px;min-height:48px;padding:4px}
-  .rail hr{display:none}
+  main{grid-template-columns:1fr}
   #panel{position:fixed;left:0;right:0;bottom:0;max-height:58vh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.15);z-index:30;transform:translateY(110%);transition:transform .2s}
   #panel.show{transform:none}
   .legend,#hint{display:none}
@@ -180,7 +161,7 @@ main{flex:1;display:grid;grid-template-columns:84px minmax(0,1fr) 340px;min-heig
 
 <script>
 {
-const VERSIONS=[['20261210.V12','新版面：左側工具列、人物周圍直接＋加家人、設定面板分頁'],['20261210.V11','全新介面：深藍頂列、方格紙畫布、柿橘重點色、藍色同住框'],['20261210.V10','介面細節調整'],['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
+const VERSIONS=[['20261210.V13','改回 V11 版面（頂部工具列、右側設定面板）'],['20261210.V12','左側工具列版（已停用）'],['20261210.V11','全新介面：深藍頂列、方格紙畫布、柿橘重點色、藍色同住框'],['20261210.V10','介面細節調整'],['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
 const S=36,R=18,SLOT=100,GY=140,KEY='ltc-genogram-v2',OLDKEY='ltc-genogram-test-v1';
 const STATUS=['已婚','離婚','分居','同居','未婚','喪偶','不詳'];
 const RELS={親密:'#2f8f7f',非常親密:'#2f8f7f',疏離:'#8a8178',衝突:'#c0392b',親密但衝突:'#b05a1e',斷絕:'#444'};
@@ -189,7 +170,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const svg=$('svg'),stage=$('stage'),panel=$('panel');
-let ptab='basic',st,hist=[],fut=[],sel=null,hhMode=false,view={k:1,tx:0,ty:0},L=null,DL=null,childUnion={};
+let st,hist=[],fut=[],sel=null,hhMode=false,view={k:1,tx:0,ty:0},L=null,DL=null,childUnion={};
 
 /* ---------- data ---------- */
 const person=(id,sex,o={})=>({id,sex,name:'',age:'',role:'normal',dead:false,carer:false,contact:false,note:'',dx:0,dy:0,...o});
@@ -375,10 +356,6 @@ function build(c,forExport){
     if(tags){ty+=16;g+=`<text x="${x}" y="${ty}" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:${c.acc}">${tags}</text>`}
     if(p.note){ty+=15;const n=p.note.length>12?p.note.slice(0,12)+'…':p.note;g+=`<text x="${x}" y="${ty}" text-anchor="middle" font-size="11" style="fill:${c.mut}">${esc(n)}</text>`}
     o+=`<g data-p="${p.id}" style="cursor:pointer">${g}<rect x="${x-R-4}" y="${y-R-4}" width="${S+8}" height="${S+8}" fill="transparent"/></g>`});
-  if(!forExport&&!hhMode&&sel&&sel.t==='p'&&pos[sel.id]){const p=P(sel.id),{x,y}=pos[sel.id];
-    const lines=1+((p.carer||p.contact)?1:0)+(p.note?1:0),by=y+R+16*lines+20;
-    const Q=[['pa-m','＋父',x-30,y-R-24],['pa-f','＋母',x+30,y-R-24],['sp',p.sex==='m'?'＋妻':'＋夫',x+R+34,y],['sb-m','＋兄弟',x-R-40,y-13],['sb-f','＋姊妹',x-R-40,y+15],['ch-m','＋子',x-30,by],['ch-f','＋女',x+30,by]];
-    o+=Q.map(([a,t,cx,cy])=>{const w=t.length*12+16;return`<g data-q="${a}" style="cursor:pointer"><rect x="${cx-w/2}" y="${cy-12}" width="${w}" height="24" rx="12" style="fill:${c.acc}"/><text x="${cx}" y="${cy+4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${t}</text></g>`}).join('')}
   return o}
 function bbox(){const ps=Object.values(L.pos);if(!ps.length)return{x:0,y:0,w:100,h:100};
   const x0=Math.min(...ps.map(p=>p.x))-80,x1=Math.max(...ps.map(p=>p.x))+80,y0=Math.min(...ps.map(p=>p.y))-50,y1=Math.max(...ps.map(p=>p.y))+95;return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
@@ -462,11 +439,17 @@ function renderPanel(){
     const us=unionsOf(p.id);const cu=us.find(u=>u.id===childUnion[p.id])?childUnion[p.id]:(us.length?us[us.length-1].id:'');
     const kr=kidRec(p.id);const myRels=st.rels.filter(r=>r.a===p.id||r.b===p.id);
     const others=st.people.filter(x=>x.id!==p.id);
-    const unionsW=us.filter(u=>other(u,p.id)!=null);
     panel.innerHTML=`<button class="close" data-a="close" aria-label="關閉">×</button><h2>${esc(lb(p.id))}</h2><p class="sub">${isC?'個案':esc(auto)}${p.age?`・${esc(p.age)}歲`:''}</p>
-    <div class="tabs" role="tablist"><button data-tabb="basic">基本資料</button><button data-tabb="family">婚姻與子女</button><button data-tabb="rels">關係線${myRels.length?`（${myRels.length}）`:''}</button></div>
-    <div data-tab="basic">
-    <p class="tip">要加家人：直接點圖上這個人周圍的橘色「＋」按鈕。</p>
+    <div class="sec">加入家人</div>
+    <div class="grid">
+      <button class="btn" data-a="pa-m">＋父親</button><button class="btn" data-a="pa-f">＋母親</button>
+      <button class="btn" data-a="sb-m">＋兄弟</button><button class="btn" data-a="sb-f">＋姊妹</button>
+      <button class="btn" data-a="sp">＋${p.sex==='m'?'妻子':'丈夫'}</button><button class="btn" data-a="sp2">＋${p.sex==='m'?'丈夫':'妻子'}</button>
+      <button class="btn" data-a="ch-m">＋兒子</button><button class="btn" data-a="ch-f">＋女兒</button>
+    </div>
+    ${us.length>1?`<label class="fld"><span>新子女屬於哪段關係</span><select data-cu>${us.map(u=>{const o=other(u,p.id);return`<option value="${u.id}" ${u.id===cu?'selected':''}>${o!=null?'與 '+esc(lb(o)):'單親（配偶未畫）'}</option>`}).join('')}</select></label>`:''}
+    ${us.filter(u=>other(u,p.id)!=null).length?`<div class="sec">婚姻／伴侶狀態</div>${us.filter(u=>other(u,p.id)!=null).map(u=>`<label class="fld"><span>與 ${esc(lb(other(u,p.id)))}</span><select data-us="${u.id}">${STATUS.map(x=>`<option ${u.status===x?'selected':''}>${x}</option>`).join('')}</select></label>`).join('')}`:''}
+    <div class="sec">人物設定</div>
     <label class="fld"><span>稱謂（留空＝自動：${esc(auto)}）</span><input type="text" data-f="name" value="${esc(p.name)}" placeholder="${esc(auto)}"></label>
     <div class="fld"><span>性別</span><div class="seg"><button data-a="sex-m" class="${p.sex==='m'?'on':''}">男 □</button><button data-a="sex-f" class="${p.sex==='f'?'on':''}">女 ○</button></div></div>
     <label class="fld"><span>年齡</span><input type="number" min="0" max="120" inputmode="numeric" data-f="age" value="${esc(p.age)}"></label>
@@ -476,29 +459,15 @@ function renderPanel(){
     <label class="chk"><input type="checkbox" data-c="contact" ${p.contact?'checked':''}>主要聯絡人</label>
     <label class="chk"><input type="checkbox" data-c="house" ${st.house.includes(p.id)?'checked':''}>同住（藍框）</label>
     <label class="fld" style="margin-top:8px"><span>備註（圖上顯示前 12 字）</span><textarea data-f="note">${esc(p.note)}</textarea></label>
-    ${isC?'':`<button class="btn w100" data-a="mkcase" style="margin-top:8px">設為個案</button>`}
-    ${(p.dx||p.dy)?`<button class="btn w100" data-a="repos" style="margin-top:6px">還原自動位置</button>`:''}
-    ${isC?'':`<button class="btn del" data-a="del">刪除此人</button>`}
-    </div>
-    <div data-tab="family">
-    <div class="grid addgrid">
-      <button class="btn" data-a="pa-m">＋父親</button><button class="btn" data-a="pa-f">＋母親</button>
-      <button class="btn" data-a="sb-m">＋兄弟</button><button class="btn" data-a="sb-f">＋姊妹</button>
-      <button class="btn" data-a="sp">＋${p.sex==='m'?'妻子':'丈夫'}</button><button class="btn" data-a="sp2">＋${p.sex==='m'?'丈夫':'妻子'}</button>
-      <button class="btn" data-a="ch-m">＋兒子</button><button class="btn" data-a="ch-f">＋女兒</button>
-    </div>
-    ${unionsW.length?`<div class="sec">婚姻／伴侶狀態</div>${unionsW.map(u=>`<label class="fld"><span>與 ${esc(lb(other(u,p.id)))}</span><select data-us="${u.id}">${STATUS.map(x=>`<option ${u.status===x?'selected':''}>${x}</option>`).join('')}</select></label>`).join('')}`:''}
-    ${us.length>1?`<label class="fld"><span>新子女屬於哪段關係</span><select data-cu>${us.map(u=>{const o=other(u,p.id);return`<option value="${u.id}" ${u.id===cu?'selected':''}>${o!=null?'與 '+esc(lb(o)):'單親（配偶未畫）'}</option>`}).join('')}</select></label>`:''}
     ${kr?`<div class="sec">與父母的關係</div>
     <label class="fld"><span>子女類型</span><select data-k="t">${Object.entries(KIDT).map(([v,t])=>`<option value="${v}" ${kr.t===v?'selected':''}>${t}</option>`).join('')}</select></label>
     <div class="grid"><button class="btn" data-a="kl">◀ 排行往前</button><button class="btn" data-a="kr">排行往後 ▶</button></div>`:''}
-    ${!unionsW.length&&!kr?`<p class="tip">還沒有配偶或父母。點圖上的「＋妻／＋夫」「＋父／＋母」加入後，這裡就能設定婚姻狀態與子女排行。</p>`:''}
-    </div>
-    <div data-tab="rels">
-    ${myRels.map(r=>{const o=r.a===p.id?r.b:r.a;return`<div class="rl"><span>與 ${esc(lb(o))}：<b style="color:${RELS[r.type]}">${esc(r.type)}</b></span><button data-a="rdel" data-id="${r.id}" aria-label="刪除關係線">刪除</button></div>`}).join('')||'<p class="tip">尚未畫關係線。</p>'}
+    <div class="sec">關係線（親密、衝突等）</div>
+    ${myRels.map(r=>{const o=r.a===p.id?r.b:r.a;return`<div class="rl"><span>與 ${esc(lb(o))}：<b style="color:${RELS[r.type]}">${esc(r.type)}</b></span><button data-a="rdel" data-id="${r.id}" aria-label="刪除關係線">刪除</button></div>`}).join('')}
     <div class="inl"><select id="relWho" aria-label="對象">${others.map(x=>`<option value="${x.id}">${esc(lb(x.id))}</option>`).join('')}</select><select id="relType" aria-label="關係類型">${Object.keys(RELS).map(t=>`<option>${t}</option>`).join('')}</select><button class="btn" data-a="radd">加入</button></div>
-    </div>`;
-    panel.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!==ptab);panel.querySelectorAll('[data-tabb]').forEach(b=>b.classList.toggle('on',b.dataset.tabb===ptab))}
+    ${isC?'':`<button class="btn w100" data-a="mkcase" style="margin-top:8px">設為個案</button>`}
+    ${(p.dx||p.dy)?`<button class="btn w100" data-a="repos" style="margin-top:6px">還原自動位置</button>`:''}
+    ${isC?'':`<button class="btn del" data-a="del">刪除此人</button>`}`}
   else if(sel.t==='u'){const u=U(sel.id);const nm=[u.a,u.b].filter(x=>x!=null).map(x=>esc(lb(x))).join(' ＆ ');
     panel.innerHTML=`<button class="close" data-a="close" aria-label="關閉">×</button><h2>${nm}</h2><p class="sub">婚姻／伴侶關係・子女 ${kidsOf(u.id).length} 位</p>
     <label class="fld"><span>關係狀態</span><select data-s="status">${STATUS.map(s=>`<option ${u.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
@@ -510,8 +479,7 @@ function renderPanel(){
     <label class="fld"><span>關係類型</span><select data-rt>${Object.keys(RELS).map(t=>`<option ${r.type===t?'selected':''}>${t}</option>`).join('')}</select></label>
     <button class="btn del" data-a="rdel" data-id="${r.id}">刪除這條關係線</button>`}}
 
-panel.addEventListener('click',async e=>{const tb=e.target.closest('[data-tabb]');if(tb){ptab=tb.dataset.tabb;panel.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!==ptab);panel.querySelectorAll('[data-tabb]').forEach(x=>x.classList.toggle('on',x===tb));return}
-  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+panel.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='close'){sel=null;update();return}
   if(a==='selcase'){sel={t:'p',id:st.caseId};update();return}
   if(a==='copysum'){copyText(summary());return}
@@ -545,21 +513,14 @@ panel.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.us){snap();U(+t.dataset.us).status=t.value;update();return}
   if(t.dataset.k){snap();kidRec(sel.id).t=t.value;update()}
   if(t.dataset.rt!=null){snap();st.rels.find(r=>r.id===sel.id).type=t.value;update()}});
-function quickAdd(a){if(!sel||sel.t!=='p')return;const id=sel.id,p=P(id);snap();let np=null;
-  if(a==='pa-m')np=addParent(id,'m');if(a==='pa-f')np=addParent(id,'f');
-  if(a==='sb-m')np=addSibling(id,'m');if(a==='sb-f')np=addSibling(id,'f');
-  if(a==='sp')np=addSpouse(id,p.sex==='m'?'f':'m');
-  if(a==='ch-m')np=addChild(id,'m');if(a==='ch-f')np=addChild(id,'f');
-  if(np==null){hist.pop();return}
-  update();toast('已加入「'+label(np,L.K)+'」');if(!inView(np))fit()}
 function inView(id){const p=L.pos[id];const x=p.x*view.k+view.tx,y=p.y*view.k+view.ty;return x>20&&y>20&&x<stage.clientWidth-20&&y<stage.clientHeight-60}
 
 /* ---------- canvas interaction ---------- */
 let drag=null;const pts=new Map();
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('#hhBar'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});stage.setPointerCapture(e.pointerId);
   if(pts.size===2){const [a,b]=[...pts.values()];drag={pinch:Math.hypot(a.x-b.x,a.y-b.y)};return}
-  const qg=e.target.closest('[data-q]'),pg=qg?null:e.target.closest('[data-p]'),ug=e.target.closest('[data-u]'),rg=e.target.closest('[data-r]');
-  drag={x:e.clientX,y:e.clientY,tx:view.tx,ty:view.ty,q:qg?qg.dataset.q:null,p:pg?+pg.dataset.p:null,u:ug?+ug.dataset.u:null,r:rg?+rg.dataset.r:null,moved:false}});
+  const pg=e.target.closest('[data-p]'),ug=e.target.closest('[data-u]'),rg=e.target.closest('[data-r]');
+  drag={x:e.clientX,y:e.clientY,tx:view.tx,ty:view.ty,p:pg?+pg.dataset.p:null,u:ug?+ug.dataset.u:null,r:rg?+rg.dataset.r:null,moved:false}});
 stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!drag)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(drag.pinch!=null&&pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const r=stage.getBoundingClientRect();zoom(d/drag.pinch,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);drag.pinch=d;return}
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<5)return;
@@ -570,7 +531,6 @@ const end=e=>{pts.delete(e.pointerId);stage.classList.remove('panning');if(!drag
   if(drag.pinch!=null){if(!pts.size)drag=null;return}
   const d=drag;drag=null;
   if(d.moved){if(d.p!=null&&!hhMode)update();return}
-  if(d.q){quickAdd(d.q);return}
   if(hhMode){if(d.p!=null){snap();st.house=st.house.includes(d.p)?st.house.filter(x=>x!==d.p):[...st.house,d.p];update();hhCount()}return}
   sel=d.p!=null?{t:'p',id:d.p}:d.r!=null?{t:'r',id:d.r}:d.u!=null?{t:'u',id:d.u}:null;render();renderPanel();
   if(sel&&window.innerWidth<=760){const p=sel.t==='p'?L.pos[sel.id]:null;if(p){const y=p.y*view.k+view.ty;if(y>stage.clientHeight*.28){view.ty-=y-stage.clientHeight*.18;applyView()}}}};
