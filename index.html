@@ -16,8 +16,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 .hero .in{max-width:960px;margin:0 auto;position:relative}
 .hero h1{font-size:clamp(32px,6vw,52px);line-height:1.08;margin:0 0 12px;font-weight:900;letter-spacing:.02em}
 .hero p{margin:0;color:rgba(255,255,255,.75);max-width:34em}
-.hero svg{position:absolute;right:-10px;top:50%;transform:translateY(-50%);width:min(42vw,360px);height:auto;opacity:.9}
-@media(max-width:640px){.hero svg{opacity:.18;width:70vw}.hero{padding-bottom:90px}}
+.hero .stk{position:absolute;right:-6px;top:50%;transform:translateY(-46%);width:min(40vw,360px);height:auto}
+.hero .in{min-height:170px}
+@media(max-width:640px){.hero .stk{position:static;transform:none;display:block;width:200px;margin:18px auto -10px}.hero{padding-bottom:84px}}
 .wrap{max-width:960px;margin:-56px auto 0;padding:0 20px 48px;position:relative}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 a.card{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;color:inherit;text-decoration:none;box-shadow:0 10px 30px rgba(20,33,61,.08);transition:transform .15s,border-color .15s}
@@ -39,13 +40,48 @@ footer{margin-top:36px;color:var(--mut);font-size:13px}
   <div class="in">
     <h1>居家督導小工具</h1>
     <p>單位內部使用的長照工作小工具。資料只存在各自電腦的瀏覽器，不會上傳。</p>
-    <svg viewBox="0 0 360 240" aria-hidden="true">
-      <g stroke="rgba(255,255,255,.75)" stroke-width="3" fill="none">
-        <rect x="70" y="30" width="44" height="44"/><circle cx="246" cy="52" r="22"/><path d="M114 52H224M169 52V112M80 112H258M80 112V160M169 112V160M258 112V160"/>
-        <rect x="58" y="160" width="44" height="44" fill="rgba(255,255,255,.18)"/><circle cx="169" cy="182" r="22"/><circle cx="258" cy="182" r="22"/>
+    <svg viewBox="0 0 380 292" aria-hidden="true" class="stk">
+      <defs>
+        <filter id="sticker" x="-10%" y="-20%" width="120%" height="150%">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/>
+          <feFlood flood-color="#ffffff"/><feComposite in2="d" operator="in" result="w"/>
+          <feGaussianBlur in="d" stdDeviation="6" result="b"/><feOffset in="b" dy="8" result="o"/>
+          <feFlood flood-color="#000" flood-opacity=".28"/><feComposite in2="o" operator="in" result="sh"/>
+          <feMerge><feMergeNode in="sh"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <g filter="url(#sticker)">
+        <!-- house -->
+        <rect x="34" y="118" width="150" height="118" rx="22" fill="#ffe9d9"/>
+        <path d="M20 128 Q20 116 30 110 L98 58 Q109 50 120 58 L188 110 Q198 116 198 128 Q198 138 186 136 L32 136 Q20 138 20 128Z" fill="#e4572e"/>
+        <rect x="140" y="66" width="20" height="36" rx="5" fill="#c9452a"/>
+        <rect x="88" y="168" width="44" height="68" rx="20" fill="#f4a261"/>
+        <circle cx="123" cy="204" r="3.5" fill="#8a4b1f"/>
+        <circle cx="64" cy="166" r="17" fill="#bfe1ff"/><path d="M64 149v34M47 166h34" stroke="#ffffff" stroke-width="4"/>
+        <circle cx="160" cy="166" r="17" fill="#bfe1ff"/><path d="M160 149v34M143 166h34" stroke="#ffffff" stroke-width="4"/>
+        <!-- grandma -->
+        <path d="M206 236 Q206 186 246 186 Q286 186 286 236Z" fill="#9cc3f5"/>
+        <circle cx="246" cy="150" r="36" fill="#ffd9bd"/>
+        <path d="M212 146 Q214 112 246 112 Q278 112 280 146 Q268 128 246 128 Q224 128 212 146Z" fill="#eef1f6"/>
+        <circle cx="246" cy="104" r="15" fill="#eef1f6"/>
+        <path d="M230 150 q5 -6 10 0 M252 150 q5 -6 10 0" stroke="#3d2c2a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+        <circle cx="228" cy="164" r="6" fill="#ffb3b3"/><circle cx="264" cy="164" r="6" fill="#ffb3b3"/>
+        <path d="M238 167 q8 8 16 0" stroke="#3d2c2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- caregiver -->
+        <path d="M290 236 Q290 194 326 194 Q362 194 362 236Z" fill="#ff9f80"/>
+        <rect x="314" y="200" width="24" height="36" rx="6" fill="#ffffff" opacity=".9"/>
+        <path d="M322 212h8M326 208v8" stroke="#e4572e" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="326" cy="162" r="32" fill="#ffd9bd"/>
+        <path d="M294 166 Q290 126 326 124 Q362 126 358 166 Q352 146 336 140 Q320 152 300 150 Q296 158 294 166Z" fill="#3d405b"/>
+        <circle cx="314" cy="166" r="3.6" fill="#3d2c2a"/><circle cx="338" cy="166" r="3.6" fill="#3d2c2a"/>
+        <circle cx="306" cy="178" r="5.5" fill="#ffb3b3"/><circle cx="346" cy="178" r="5.5" fill="#ffb3b3"/>
+        <path d="M318 180 q8 7 16 0" stroke="#3d2c2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- holding hands -->
+        <path d="M278 214 Q288 222 298 214" stroke="#ffd9bd" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <!-- heart -->
+        <path d="M290 96 C290 84 306 82 308 94 C310 82 326 84 326 96 C326 110 308 118 308 122 C308 118 290 110 290 96Z" fill="#ff5d73"/>
       </g>
-      <path d="M58 160l44 44M80 160l22 22M58 182l22 22" stroke="rgba(255,255,255,.75)" stroke-width="2"/>
-      <rect x="140" y="146" width="146" height="72" rx="36" fill="none" stroke="#e4572e" stroke-width="3"/>
+      <g fill="#ffd166"><path d="M196 36l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M354 92l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M40 70l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/></g>
     </svg>
   </div>
 </section>
@@ -55,13 +91,13 @@ footer{margin-top:36px;color:var(--mut);font-size:13px}
       <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6"/><circle cx="18" cy="6" r="3"/><path d="M9 6h6M12 6v6M6 12h12M6 12v3M18 12v3"/><circle cx="6" cy="18" r="3"/><rect x="15" y="15" width="6" height="6"/></svg></div>
       <h2>家系圖小工具</h2>
       <p>點人物加入家人，自動排列與稱謂，標示同住、主要照顧者、關係線，可匯出 PNG 與文字摘要。</p>
-      <span class="v">20261210.V11</span>
+      <span class="v">20261210.V12</span>
     </a>
     <a class="card" href="fee/">
       <div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2M14 10h2M8 14h2M14 14h2M8 18h2M14 18h2"/></svg></div>
       <h2>服務費用試算（BA 碼）</h2>
       <p>選 CMS 等級與身分別，輸入 BA 碼別每月次數，即時算出部分負擔、超額自費與剩餘額度。</p>
-      <span class="v">20261210.V2</span>
+      <span class="v">20261210.V3</span>
     </a>
     <a class="card soon" aria-disabled="true">
       <h2>更多工具</h2>
