@@ -42,6 +42,8 @@ h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
 .menu-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:6px;cursor:pointer;min-height:40px}
 .menu-list button:hover{background:var(--chip)}
 .menu-list .dz{color:var(--danger)}
+.wm{position:absolute;top:2px;right:6px;font-size:11px;line-height:1.2;color:var(--bg);user-select:text;-webkit-user-select:text;cursor:text;padding:1px 2px}
+.wm::selection{color:var(--ink);background:color-mix(in srgb,var(--acc) 35%,transparent)}
 .menu-list hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 </style>
 <header>
@@ -74,6 +76,7 @@ h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
     </div>
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
   </div>
+  <span class="wm">廖daddy 製</span>
 </header>
 
 <style>
@@ -146,7 +149,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 
 <script>
 {
-const VERSIONS=[['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
+const VERSIONS=[['20261210.V10','介面細節調整'],['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
 const S=36,R=18,SLOT=100,GY=140,KEY='ltc-genogram-v2',OLDKEY='ltc-genogram-test-v1';
 const STATUS=['已婚','離婚','分居','同居','未婚','喪偶','不詳'];
 const RELS={親密:'#2f8f7f',非常親密:'#2f8f7f',疏離:'#8a8178',衝突:'#c0392b',親密但衝突:'#b05a1e',斷絕:'#444'};

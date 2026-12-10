@@ -21,10 +21,14 @@ a.card:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .card p{margin:0;color:var(--mut);font-size:14px}
 .card .v{display:inline-block;margin-top:12px;font-size:12px;color:var(--acc);font-weight:700}
 .soon{opacity:.55;pointer-events:none}
+body{position:relative}
+.wm{position:absolute;top:2px;right:6px;font-size:11px;line-height:1.2;color:var(--bg);user-select:text;-webkit-user-select:text;cursor:text}
+.wm::selection{color:var(--ink);background:color-mix(in srgb,var(--acc) 35%,transparent)}
 footer{margin-top:40px;color:var(--mut);font-size:13px}
 </style>
 </head>
 <body>
+<span class="wm">廖daddy 製</span>
 <div class="wrap">
   <h1>居家督導小工具</h1>
   <p class="lead">單位內部使用的長照工作小工具。資料只存在各自電腦的瀏覽器，不會上傳。</p>
@@ -32,7 +36,7 @@ footer{margin-top:40px;color:var(--mut);font-size:13px}
     <a class="card" href="genogram/">
       <h2>家系圖小工具</h2>
       <p>點人物加入家人，自動排列與稱謂，標示同住、主要照顧者、關係線，可匯出 PNG 與文字摘要。</p>
-      <span class="v">20261210.V7</span>
+      <span class="v">20261210.V10</span>
     </a>
     <a class="card soon" aria-disabled="true">
       <h2>更多工具</h2>
