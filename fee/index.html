@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>服務費用試算（BA 碼）</title>
+<meta name="claude:search" content="長照居家服務 BA 碼別費用試算工具。選 CMS 等級與身分別，輸入各碼別每月次數，即時算出使用額度、部分負擔、超額自費與剩餘額度，次數只接受正整數。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact working tool for home-care supervisors.
+   IDEA: a billing worksheet: rows of codes on the left, the month's totals ledger on the right.
+   PICTURE: the live totals panel with a quota bar, large self-pay figure.
+   COLOUR and TYPE: same warm stone + ink + teal as the genogram tool; Noto Sans TC.
+   LAYOUT: header, then two columns (inputs | totals), stacking on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ece6dd,#1a1816);--paper:light-dark(#fbf9f6,#23201d);--ink:light-dark(#2a2521,#efe9e2);--mut:light-dark(#776c62,#a99e93);--acc:light-dark(#1d6b66,#5fc4b7);--line:light-dark(#d9cfc3,#3a3430);--chip:light-dark(#f4efe8,#2c2825);--warn:light-dark(#b3261e,#ff8a80);--amber:light-dark(#9a5b00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;position:relative}
+button,input,select{font:inherit;color:inherit}
+.wm{position:absolute;top:2px;right:6px;font-size:11px;line-height:1.2;color:var(--bg);user-select:text;-webkit-user-select:text;cursor:text;padding:1px 2px;z-index:5}
+.wm::selection{color:var(--ink);background:color-mix(in srgb,var(--acc) 35%,transparent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<span class="wm">廖daddy 製</span>
+
+<style>
+header{padding:18px max(3vw,16px) 12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+header a{color:var(--mut);font-size:14px;text-decoration:none}
+header a:hover{color:var(--acc)}
+h1{font-size:clamp(22px,3vw,28px);margin:0;line-height:1.15}
+h1 small{font-size:12px;color:var(--mut);font-weight:400;margin-left:8px}
+.lead{width:100%;margin:2px 0 0;color:var(--mut);font-size:14px}
+</style>
+<header>
+  <a href="../">← 居家督導小工具</a>
+  <h1>服務費用試算（BA 碼）<small id="ver"></small></h1>
+  <p class="lead">輸入已核定的 BA 碼別與每月次數，即時試算照顧及專業服務額度、部分負擔與超額自費。只計算 BA 碼別，不含喘息、短照、交通接送。</p>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:20px max(3vw,16px) 40px;max-width:1240px;margin:0 auto}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:6px}
+label.f{display:block}
+label.f span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+select,input[type=text]{width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-size:16px}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+h2{font-size:16px;margin:18px 0 8px}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 110px 96px 44px;gap:8px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.row .sub{font-size:13px;color:var(--mut);text-align:right;padding-top:11px;white-space:nowrap}
+.row input.bad{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--paper))}
+.row .msg{grid-column:1/-1;font-size:13px;margin-top:-2px}
+.row .msg.err{color:var(--warn)}
+.row .msg.note{color:var(--amber)}
+.row .msg:empty{display:none}
+.del{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--paper);cursor:pointer;color:var(--mut)}
+.del:hover{color:var(--warn);border-color:var(--warn)}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:9px;background:var(--paper);cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hint{font-size:13px;color:var(--mut);margin:10px 0 0}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) 92px 44px}.row .sub{grid-column:1/3;text-align:left;padding-top:0}.two{grid-template-columns:1fr}}
+</style>
+<main>
+  <section class="card" aria-label="輸入">
+    <div class="two">
+      <label class="f"><span>CMS 等級</span><select id="cms"></select></label>
+      <label class="f"><span>身分別</span><select id="idt"><option value="0">第一類（低收入戶）｜部分負擔 0%</option><option value="0.05">第二類（中低收入戶）｜部分負擔 5%</option><option value="0.16" selected>第三類（一般戶）｜部分負擔 16%</option></select></label>
+    </div>
+    <h2>核定碼別與每月次數</h2>
+    <div class="rows" id="rows"></div>
+    <div class="acts">
+      <button class="btn" id="add">＋新增碼別</button>
+      <button class="btn" id="clear">全部清除</button>
+    </div>
+    <p class="hint">次數只接受正整數（1、2、3…）。單位以 30 分鐘計的碼別（BA02、BA13、BA15、BA18、BA20），請填「每月幾個 30 分鐘」。</p>
+  </section>
+
+<style>
+.tot{position:sticky;top:16px;align-self:start}
+.big{font-size:clamp(34px,5vw,44px);font-weight:700;line-height:1.05;margin:2px 0 4px;font-variant-numeric:tabular-nums}
+.big small{font-size:16px;font-weight:500;margin-left:4px}
+.cap{font-size:13px;color:var(--mut)}
+.bar{height:12px;border-radius:6px;background:var(--chip);overflow:hidden;margin:16px 0 6px;display:flex}
+.bar i{display:block;height:100%;background:var(--acc)}
+.bar i.o{background:var(--warn)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin:14px 0 0;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--mut)}
+.kv dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line)}
+.status{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:14px;background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.status.over{background:color-mix(in srgb,var(--warn) 10%,transparent);color:var(--warn)}
+.status.err{background:color-mix(in srgb,var(--amber) 14%,transparent);color:var(--amber)}
+</style>
+  <section class="card tot" aria-label="試算結果" aria-live="polite">
+    <div class="cap">預估自付總額（每月）</div>
+    <div class="big" id="pay">0<small>元</small></div>
+    <div class="cap" id="payCap"></div>
+    <div class="bar" aria-hidden="true"><i id="barU"></i><i class="o" id="barO"></i></div>
+    <div class="cap" id="barCap"></div>
+    <dl class="kv">
+      <dt>預估使用金額</dt><dd id="use">0</dd>
+      <dt>CMS 可用額度</dt><dd id="quota">0</dd>
+      <dt>額度內使用</dt><dd id="inq">0</dd>
+      <dt>剩餘額度</dt><dd id="left">0</dd>
+      <div class="sep"></div>
+      <dt>部分負擔</dt><dd id="co">0</dd>
+      <dt>超額自費</dt><dd id="over">0</dd>
+      <dt>政府補助</dt><dd id="gov">0</dd>
+    </dl>
+    <div class="status" id="status"></div>
+    <div class="acts"><button class="btn pri" id="copy">複製試算結果</button></div>
+    <p class="hint">部分負擔＝額度內使用 × 負擔比率（無條件捨去至元）；超出額度的部分全額自費。實際金額以照管中心核定與單位帳務為準。</p>
+  </section>
+</main>
+
+<style>
+footer{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px) 40px;color:var(--mut);font-size:13px}
+footer details{margin-top:8px}
+footer summary{cursor:pointer}
+footer p{margin:6px 0}
+#toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:var(--warn);color:#fff;padding:12px 18px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#toast.ok{background:var(--ink);color:var(--paper)}
+#toast.on{opacity:1}
+</style>
+<footer>
+  <p>依據：長期照顧服務申請及給付辦法附表二（照顧及專業服務每月額度）、附表四（照顧組合支付價格）。非官方工具，結果僅供試算參考。</p>
+  <details><summary>版本紀錄</summary><div id="vers"></div></details>
+</footer>
+<div id="toast" role="alert"></div>
+
+<script>
+{
+const VERSIONS=[['20261210.V1','BA 碼別費用試算：正整數防呆、重複碼別提醒、BA09／BA09a 等級提醒、複製結果']];
+const QUOTA={2:10020,3:15460,4:18580,5:24100,6:28070,7:32090,8:36180};
+const CODES=[
+ ['BA01','基本身體清潔',260,'次'],['BA02','基本日常照顧',195,'30分鐘'],['BA03','測量生命徵象',35,'次'],['BA04','協助進食或管灌餵食',130,'餐'],
+ ['BA05','餐食照顧',310,'日'],['BA07','協助沐浴及洗頭',325,'次'],['BA08','足部照護',500,'次'],['BA09','到宅沐浴車服務－第一型',2200,'次'],
+ ['BA09a','到宅沐浴車服務－第二型',2500,'次'],['BA10','翻身拍背',155,'次'],['BA11','肢體關節活動',195,'次'],['BA12','協助上下樓梯',130,'次'],
+ ['BA13','陪同外出',195,'30分鐘'],['BA14','陪同就醫',685,'次'],['BA15','家務協助',195,'30分鐘'],['BA16','代購或代領或代送服務',130,'次'],
+ ['BA17a','人工氣道管內分泌物抽吸',75,'次'],['BA17b','口腔內分泌物抽吸',65,'次'],['BA17c','尿管及鼻胃管之清潔與固定',50,'次'],
+ ['BA17d1','血糖機驗血糖',50,'次'],['BA17d2','甘油球通便',50,'次'],['BA17e','依指示置入藥盒',50,'次'],['BA18','安全看視',200,'30分鐘'],
+ ['BA20','陪伴服務',175,'30分鐘'],['BA22','巡視服務',130,'日'],['BA23','協助洗頭',200,'次'],['BA24','協助排泄',220,'次']];
+const C=Object.fromEntries(CODES.map(c=>[c[0],c]));
+const KEY='ltc-fee-ba-v1';
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('zh-TW');
+let st={cms:'2',idt:'0.16',rows:[{code:'BA01',n:''}]};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.rows))st=s}catch(e){}
+$('ver').textContent=VERSIONS[0][0];
+$('vers').innerHTML=VERSIONS.map(([v,t])=>`<p><b>${v}</b>　${t}</p>`).join('');
+$('cms').innerHTML=Object.entries(QUOTA).map(([k,v])=>`<option value="${k}">CMS ${k}｜每月 ${fmt(v)} 元</option>`).join('');
+$('cms').value=st.cms;$('idt').value=st.idt;
+
+const valid=v=>/^[1-9]\d*$/.test(String(v).trim());
+let tt;function toast(m,ok){const t=$('toast');t.textContent=m;t.className=ok?'ok on':'on';clearTimeout(tt);tt=setTimeout(()=>t.className=ok?'ok':'',2800)}
+
+function renderRows(){
+  $('rows').innerHTML=st.rows.map((r,i)=>`<div class="row" data-i="${i}">
+    <label class="f"><span>碼別</span><select data-k="code">${CODES.map(c=>`<option value="${c[0]}" ${c[0]===r.code?'selected':''}>${c[0]} ${c[1]}｜${c[2]}元/${c[3]}</option>`).join('')}</select></label>
+    <label class="f"><span>每月次數</span><input type="text" inputmode="numeric" autocomplete="off" data-k="n" value="${String(r.n).replace(/[^\d.\-]/g,'')}" placeholder="例如 8"></label>
+    <div class="sub" data-sub></div>
+    <button class="del" data-del aria-label="刪除這一列" title="刪除">✕</button>
+    <div class="msg"></div></div>`).join('');
+  calc()}
+
+function calc(){
+  const q=QUOTA[st.cms],rate=+st.idt,cmsN=+st.cms;let use=0,bad=0;
+  const seen={};st.rows.forEach(r=>seen[r.code]=(seen[r.code]||0)+1);
+  [...$('rows').children].forEach((el,i)=>{const r=st.rows[i],c=C[r.code],inp=el.querySelector('input'),msg=el.querySelector('.msg'),sub=el.querySelector('[data-sub]');
+    const empty=String(r.n).trim()==='';const ok=valid(r.n);
+    inp.classList.toggle('bad',!empty&&!ok);
+    let m='',cls='';
+    if(!empty&&!ok){m='次數需為正整數（1、2、3…），這一列暫不計入';cls='err';bad++}
+    else{const notes=[];
+      if(seen[r.code]>1)notes.push('此碼別重複出現，已合併加總；建議合成一列');
+      if((r.code==='BA09'||r.code==='BA09a')&&cmsN<5)notes.push('到宅沐浴車限 CMS 第 5～8 級使用');
+      if(r.code==='BA09a')notes.push('第二型限有留置管路、使用呼吸器、燒燙傷或三級傷口者');
+      if(r.code==='BA08')notes.push('自 115 年起限經診斷為糖尿病之長照給付對象');
+      m=notes.join('；');cls='note'}
+    msg.textContent=m;msg.className='msg '+cls;
+    const sum=ok?c[2]*(+r.n):0;use+=sum;sub.textContent=ok?`${fmt(c[2])}×${r.n}＝${fmt(sum)}`:'—'});
+  const inq=Math.min(use,q),over=Math.max(0,use-q),co=Math.floor(inq*rate+1e-9),pay=co+over,left=Math.max(0,q-use);
+  $('use').textContent=fmt(use);$('quota').textContent=fmt(q);$('inq').textContent=fmt(inq);$('left').textContent=fmt(left);
+  $('co').textContent=fmt(co);$('over').textContent=fmt(over);$('gov').textContent=fmt(inq-co);
+  $('pay').innerHTML=fmt(pay)+'<small>元</small>';
+  $('payCap').textContent=`部分負擔 ${fmt(co)} ＋ 超額自費 ${fmt(over)}`;
+  const tot=Math.max(use,q)||1;$('barU').style.width=(inq/tot*100)+'%';$('barO').style.width=(over/tot*100)+'%';
+  $('barCap').textContent=`已用額度 ${q?Math.round(inq/q*100):0}%`+(over?`，超出 ${fmt(over)} 元`:'');
+  const s=$('status');
+  if(bad){s.className='status err';s.textContent=`有 ${bad} 列次數不是正整數，請修正後再看結果。`}
+  else if(over){s.className='status over';s.textContent=`已超出 CMS ${st.cms} 每月額度 ${fmt(over)} 元，超出部分需全額自費。`}
+  else{s.className='status';s.textContent=use?`尚未超出額度，剩餘 ${fmt(left)} 元。`:'請輸入碼別與每月次數。'}
+  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+  return{use,q,inq,over,co,pay,left,bad}}
+
+$('cms').onchange=e=>{st.cms=e.target.value;calc()};
+$('idt').onchange=e=>{st.idt=e.target.value;calc()};
+$('rows').addEventListener('change',e=>{const el=e.target.closest('.row');if(!el)return;if(e.target.dataset.k==='code'){st.rows[+el.dataset.i].code=e.target.value;calc()}});
+$('rows').addEventListener('input',e=>{const el=e.target.closest('.row');if(!el||e.target.dataset.k!=='n')return;
+  const v=e.target.value;st.rows[+el.dataset.i].n=v;
+  if(v.trim()!==''&&!valid(v))toast(/^0+$/.test(v.trim())?'次數需大於 0，請輸入正整數':/[.。]/.test(v)?'次數不能有小數點，請輸入正整數':/-/.test(v)?'次數不能是負數，請輸入正整數':'次數只能輸入正整數（1、2、3…）');
+  calc()});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=+b.closest('.row').dataset.i;st.rows.splice(i,1);if(!st.rows.length)st.rows.push({code:'BA01',n:''});renderRows()});
+$('add').onclick=()=>{const used=new Set(st.rows.map(r=>r.code));const next=CODES.find(c=>!used.has(c[0]))||CODES[0];st.rows.push({code:next[0],n:''});renderRows();const ins=$('rows').querySelectorAll('select');ins[ins.length-1].focus()};
+$('clear').onclick=()=>{if(!confirm('清除所有碼別與次數？'))return;st.rows=[{code:'BA01',n:''}];renderRows()};
+$('copy').onclick=async()=>{const r=calc();if(r.bad){toast('有次數不是正整數，請先修正');return}
+  const lines=st.rows.filter(x=>valid(x.n)).map(x=>{const c=C[x.code];return`${c[0]} ${c[1]}：${fmt(c[2])}元×${x.n}＝${fmt(c[2]*x.n)}元`});
+  const idt={'0':'第一類（0%）','0.05':'第二類（5%）','0.16':'第三類（16%）'}[st.idt];
+  const t=[`【BA 服務費用試算】CMS ${st.cms}（每月額度 ${fmt(r.q)} 元）｜${idt}`,...lines,`預估使用金額：${fmt(r.use)} 元`,`部分負擔：${fmt(r.co)} 元`,`超額自費：${fmt(r.over)} 元`,`預估自付總額：${fmt(r.pay)} 元`,`剩餘額度：${fmt(r.left)} 元`].join('\n');
+  try{await navigator.clipboard.writeText(t);toast('已複製試算結果',true)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?'已複製試算結果':'無法自動複製',ok)}};
+renderRows();
+}
+</script>
+</body>
+</html>
