@@ -146,7 +146,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 
 <script>
 {
-const VERSIONS=[['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
+const VERSIONS=[['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
 const S=36,R=18,SLOT=100,GY=140,KEY='ltc-genogram-v2',OLDKEY='ltc-genogram-test-v1';
 const STATUS=['已婚','離婚','分居','同居','未婚','喪偶','不詳'];
 const RELS={親密:'#2f8f7f',非常親密:'#2f8f7f',疏離:'#8a8178',衝突:'#c0392b',親密但衝突:'#b05a1e',斷絕:'#444'};
@@ -276,11 +276,11 @@ function relPath(A,B,type){
 function build(c,forExport){
   const {pos,K}=L,memo={};let o='';
   o+=`<defs><pattern id="ht" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:${c.ln}" stroke-width="1.6"/></pattern>
-  <filter id="hhf" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"/><feComposite in="d" in2="SourceAlpha" operator="out" result="r"/><feFlood style="flood-color:${c.hh}"/><feComposite in2="r" operator="in"/></filter></defs>`;
+  <filter id="hhg" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b"/><feComponentTransfer in="b" result="g"><feFuncA type="linear" slope="14" intercept="-6"/></feComponentTransfer><feFlood style="flood-color:${c.hh}" flood-opacity=".12"/><feComposite in2="g" operator="in" result="fillc"/><feMorphology in="g" operator="dilate" radius="1.6" result="d"/><feComposite in="d" in2="g" operator="out" result="r"/><feFlood style="flood-color:${c.hh}"/><feComposite in2="r" operator="in" result="ring"/><feMerge><feMergeNode in="fillc"/><feMergeNode in="ring"/></feMerge></filter></defs>`;
   // household
   const hm=st.house.filter(id=>pos[id]);
   if(hm.length){let sh='';const pts=hm.map(id=>pos[id]);
-    pts.forEach(p=>sh+=`<rect x="${p.x-40}" y="${p.y-34}" width="80" height="104" rx="22"/>`);
+    pts.forEach(p=>sh+=`<rect x="${p.x-40}" y="${p.y-34}" width="80" height="104" rx="36"/>`);
     // connect members with bands that avoid people who do not live there
     const out=st.people.filter(q=>!st.house.includes(q.id)&&pos[q.id]).map(q=>({x:pos[q.id].x,y:pos[q.id].y+16}));
     const segD=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)};
@@ -296,7 +296,7 @@ function build(c,forExport){
     const inT=new Set([0]);const R2={};const rt=(i,j)=>R2[i+'-'+j]||(R2[i+'-'+j]=route(pts[i],pts[j]));
     while(inT.size<pts.length){let b=null;inT.forEach(i=>pts.forEach((p,j)=>{if(inT.has(j))return;const r=rt(i,j);if(!b||r.cost<b[2].cost)b=[i,j,r]}));inT.add(b[1]);
       const r=b[2];if(r.poly)sh+=`<path d="M${r.poly.map(q=>q.x+' '+q.y).join('L')}" fill="none" stroke-width="${r.w}" stroke-linecap="round" stroke-linejoin="round"/>`}
-    o+=`<g opacity=".10" style="fill:${c.hh};stroke:${c.hh}">${sh}</g><g filter="url(#hhf)" style="fill:#000;stroke:#000">${sh}</g>`}
+    o+=`<g filter="url(#hhg)" style="fill:#000;stroke:#000">${sh}</g>`}
   // unions & child lines
   const rowCnt={};
   st.unions.forEach(u=>{
