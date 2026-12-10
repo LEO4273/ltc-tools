@@ -11,14 +11,26 @@
 /* VOICE: calm working tool for home-care supervisors; clinical, quiet, precise.
    IDEA: a case-file worksheet with a drafting grid where the genogram is drawn.
    PICTURE: the genogram canvas itself, filling the screen under a slim toolbar.
-   COLOUR and TYPE: warm stone ground, ink lines, one teal accent for selection and household; Noto Sans TC.
+   COLOUR and TYPE: navy top bar, cool mist ground, graph-paper canvas, persimmon accent, blue household; Noto Sans TC.
    LAYOUT: toolbar on top, canvas left, settings panel right (bottom sheet on phones) so nothing is ever clipped. */
-:root{color-scheme:light dark;--bg:light-dark(#ece6dd,#1a1816);--paper:light-dark(#fbf9f6,#23201d);--ink:light-dark(#2a2521,#efe9e2);--ln:light-dark(#2a2521,#e6dfd6);--mut:light-dark(#776c62,#a99e93);--acc:light-dark(#1d6b66,#5fc4b7);--hh:light-dark(#2f8f7f,#5fc4b7);--line:light-dark(#d9cfc3,#3a3430);--chip:light-dark(#f4efe8,#2c2825);--danger:light-dark(#b3261e,#ff8a80)}
+:root{color-scheme:light dark;--hdr:light-dark(#14213d,#0a1120);--bg:light-dark(#eef2f7,#0d1526);--paper:light-dark(#ffffff,#16213a);--ink:light-dark(#14213d,#e8eefb);--ln:light-dark(#14213d,#dfe7f7);--mut:light-dark(#5b6b86,#93a3c0);--acc:light-dark(#e4572e,#ff8a65);--hh:light-dark(#2f6fde,#6ea0ff);--line:light-dark(#d5deeb,#2a3a5c);--chip:light-dark(#e6edf6,#1e2b48);--grid:light-dark(#e7edf6,#1b2742);--danger:light-dark(#c62828,#ff8a80);--warn:light-dark(#c62828,#ff8a80);--amber:light-dark(#a15c00,#f0b45a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
+
+header{background:var(--hdr)!important;color:#fff;border-bottom:0!important}
+header .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+header .btn:hover{border-color:rgba(255,255,255,.55)}
+header .btn:disabled{opacity:.35}
+header .btn.on{background:#fff;color:var(--hdr);border-color:#fff}
+header .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+header h1 small,header #ver{color:rgba(255,255,255,.6)!important}
+header .menu-list{color:var(--ink)}
+header .sep{background:rgba(255,255,255,.18)!important}
+.wm{color:var(--hdr)!important}
+.wm::selection{color:#fff!important;background:rgba(255,255,255,.25)!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -81,7 +93,7 @@ h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
 
 <style>
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
-#stage{position:relative;overflow:hidden;background:var(--paper);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px;touch-action:none;cursor:grab}
+#stage{position:relative;overflow:hidden;background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;touch-action:none;cursor:grab}
 #stage.panning{cursor:grabbing}
 #svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
 #hint{position:absolute;left:12px;top:10px;font-size:13px;color:var(--mut);pointer-events:none;background:color-mix(in srgb,var(--paper) 85%,transparent);padding:2px 8px;border-radius:6px}
@@ -96,7 +108,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
     <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
     <div id="hint">點人物或線條編輯；拖曳人物微調位置，拖曳空白處移動畫面</div>
     <div id="hhBar"><span id="hhTxt">同住模式</span><button id="hhDone">完成</button></div>
-    <div class="legend">□ 男　○ 女　全斜線：個案　半斜線：身障　×：死亡　綠框：同住　虛線子女線：收養</div>
+    <div class="legend">□ 男　○ 女　全斜線：個案　半斜線：身障　×：死亡　藍框：同住　虛線子女線：收養</div>
     <div class="sample" id="sampleTag"></div>
   </div>
 
@@ -149,7 +161,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 
 <script>
 {
-const VERSIONS=[['20261210.V10','介面細節調整'],['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
+const VERSIONS=[['20261210.V11','全新介面：深藍頂列、方格紙畫布、柿橘重點色、藍色同住框'],['20261210.V10','介面細節調整'],['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
 const S=36,R=18,SLOT=100,GY=140,KEY='ltc-genogram-v2',OLDKEY='ltc-genogram-test-v1';
 const STATUS=['已婚','離婚','分居','同居','未婚','喪偶','不詳'];
 const RELS={親密:'#2f8f7f',非常親密:'#2f8f7f',疏離:'#8a8178',衝突:'#c0392b',親密但衝突:'#b05a1e',斷絕:'#444'};
@@ -257,7 +269,7 @@ function layout(){
 
 /* ---------- drawing ---------- */
 const SCREEN={ln:'var(--ln)',paper:'var(--paper)',ink:'var(--ink)',mut:'var(--mut)',acc:'var(--acc)',hh:'var(--hh)'};
-const PRINT={ln:'#222',paper:'#fff',ink:'#222',mut:'#666',acc:'#1d6b66',hh:'#2f8f7f'};
+const PRINT={ln:'#14213d',paper:'#fff',ink:'#14213d',mut:'#5b6b86',acc:'#e4572e',hh:'#2f6fde'};
 function relPath(A,B,type){
   // curve bowing downward between two people, endpoints outside the symbols
   const dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
@@ -445,7 +457,7 @@ function renderPanel(){
     <label class="chk"><input type="checkbox" data-c="dead" ${p.dead?'checked':''}>已死亡（×）</label>
     <label class="chk"><input type="checkbox" data-c="carer" ${p.carer?'checked':''}>主要照顧者</label>
     <label class="chk"><input type="checkbox" data-c="contact" ${p.contact?'checked':''}>主要聯絡人</label>
-    <label class="chk"><input type="checkbox" data-c="house" ${st.house.includes(p.id)?'checked':''}>同住（綠框）</label>
+    <label class="chk"><input type="checkbox" data-c="house" ${st.house.includes(p.id)?'checked':''}>同住（藍框）</label>
     <label class="fld" style="margin-top:8px"><span>備註（圖上顯示前 12 字）</span><textarea data-f="note">${esc(p.note)}</textarea></label>
     ${kr?`<div class="sec">與父母的關係</div>
     <label class="fld"><span>子女類型</span><select data-k="t">${Object.entries(KIDT).map(([v,t])=>`<option value="${v}" ${kr.t===v?'selected':''}>${t}</option>`).join('')}</select></label>
@@ -544,7 +556,7 @@ const ymd=()=>(st.date||today()).replace(/-/g,'');
 const fname=ext=>((st.title||'家系圖').replace(/[\\/:*?"<>|#&'()]/g,'').trim()||'家系圖')+'_'+ymd()+'.'+ext;
 function exportSVG(){const b=bbox(),top=36,foot=44,W=Math.max(b.w,440);const x0=b.x-(W-b.w)/2;
   const meta=[st.date&&'繪製日期：'+st.date,st.drawer&&'繪製者：'+st.drawer].filter(Boolean).join('　');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(b.h+top+foot)}" viewBox="${x0} ${b.y-top} ${W} ${b.h+top+foot}" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif"><rect x="${x0}" y="${b.y-top}" width="${W}" height="${b.h+top+foot}" fill="#fff"/><text x="${x0+16}" y="${b.y-top+24}" font-size="17" font-weight="700" fill="#222">${esc(st.title||'家系圖')}</text><text x="${x0+W-16}" y="${b.y-top+24}" font-size="11" fill="#666" text-anchor="end">${esc(meta)}</text>${build(PRINT,true)}<text x="${x0+16}" y="${b.y+b.h+14}" font-size="10.5" fill="#888">□男 ○女　全斜線：個案　半斜線：身障　×：死亡　綠框：同住</text><text x="${x0+16}" y="${b.y+b.h+30}" font-size="10.5" fill="#888">虛線子女線：收養　點線子女線：寄養${st.rels.length?'　關係線：雙線親密、鋸齒衝突、虛線疏離':''}</text></svg>`}
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(b.h+top+foot)}" viewBox="${x0} ${b.y-top} ${W} ${b.h+top+foot}" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif"><rect x="${x0}" y="${b.y-top}" width="${W}" height="${b.h+top+foot}" fill="#fff"/><text x="${x0+16}" y="${b.y-top+24}" font-size="17" font-weight="700" fill="#222">${esc(st.title||'家系圖')}</text><text x="${x0+W-16}" y="${b.y-top+24}" font-size="11" fill="#666" text-anchor="end">${esc(meta)}</text>${build(PRINT,true)}<text x="${x0+16}" y="${b.y+b.h+14}" font-size="10.5" fill="#888">□男 ○女　全斜線：個案　半斜線：身障　×：死亡　藍框：同住</text><text x="${x0+16}" y="${b.y+b.h+30}" font-size="10.5" fill="#888">虛線子女線：收養　點線子女線：寄養${st.rels.length?'　關係線：雙線親密、鋸齒衝突、虛線疏離':''}</text></svg>`}
 async function saveFile(name,data){
   if(DL){try{await DL.save({filename:name,data});toast('已下載 '+name)}catch(e){toast(e&&e.code==='declined'?'已取消下載':'下載失敗：'+(e&&(e.message||e.code)||'未知原因'))}return}
   if(window.claude){toast('這個檢視無法下載檔案；請在 claude.ai 開啟此頁再試');return}

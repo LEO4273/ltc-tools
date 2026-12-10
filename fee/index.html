@@ -11,15 +11,34 @@
 /* VOICE: calm, exact working tool for home-care supervisors.
    IDEA: a billing worksheet: rows of codes on the left, the month's totals ledger on the right.
    PICTURE: the live totals panel with a quota bar, large self-pay figure.
-   COLOUR and TYPE: same warm stone + ink + teal as the genogram tool; Noto Sans TC.
+   COLOUR and TYPE: navy bar and totals ledger, mist ground, persimmon accent; Noto Sans TC.
    LAYOUT: header, then two columns (inputs | totals), stacking on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#ece6dd,#1a1816);--paper:light-dark(#fbf9f6,#23201d);--ink:light-dark(#2a2521,#efe9e2);--mut:light-dark(#776c62,#a99e93);--acc:light-dark(#1d6b66,#5fc4b7);--line:light-dark(#d9cfc3,#3a3430);--chip:light-dark(#f4efe8,#2c2825);--warn:light-dark(#b3261e,#ff8a80);--amber:light-dark(#9a5b00,#f0b45a)}
+:root{color-scheme:light dark;--hdr:light-dark(#14213d,#0a1120);--bg:light-dark(#eef2f7,#0d1526);--paper:light-dark(#ffffff,#16213a);--ink:light-dark(#14213d,#e8eefb);--ln:light-dark(#14213d,#dfe7f7);--mut:light-dark(#5b6b86,#93a3c0);--acc:light-dark(#e4572e,#ff8a65);--hh:light-dark(#2f6fde,#6ea0ff);--line:light-dark(#d5deeb,#2a3a5c);--chip:light-dark(#e6edf6,#1e2b48);--grid:light-dark(#e7edf6,#1b2742);--danger:light-dark(#c62828,#ff8a80);--warn:light-dark(#c62828,#ff8a80);--amber:light-dark(#a15c00,#f0b45a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;position:relative}
 button,input,select{font:inherit;color:inherit}
 .wm{position:absolute;top:2px;right:6px;font-size:11px;line-height:1.2;color:var(--bg);user-select:text;-webkit-user-select:text;cursor:text;padding:1px 2px;z-index:5}
 .wm::selection{color:var(--ink);background:color-mix(in srgb,var(--acc) 35%,transparent)}
+
+header{background:var(--hdr);color:#fff;border-bottom:0!important;padding-top:22px!important;padding-bottom:20px!important}
+header a{color:rgba(255,255,255,.7)!important}
+header a:hover{color:#fff!important}
+header .lead{color:rgba(255,255,255,.75)!important}
+header h1 small{color:rgba(255,255,255,.6)!important}
+.wm{color:var(--hdr)!important}
+.wm::selection{color:#fff!important;background:rgba(255,255,255,.25)!important}
+.tot{background:var(--hdr)!important;color:#fff;border:1px solid rgba(255,255,255,.12)!important}
+.tot .cap,.tot .kv dt,.tot .hint{color:rgba(255,255,255,.7)!important}
+.tot .bar{background:rgba(255,255,255,.14)!important}
+.tot .bar i{background:#fff!important}.tot .bar i.o{background:var(--acc)!important}
+.tot .kv .sep{border-color:rgba(255,255,255,.18)!important}
+.tot .status{background:rgba(255,255,255,.1)!important;color:#fff!important}
+.tot .status.over{background:rgba(228,87,46,.28)!important;color:#ffd9cc!important}
+.tot .status.err{background:rgba(240,180,90,.22)!important;color:#ffe2b3!important}
+.tot .btn.pri{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{background:var(--chip)!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -136,7 +155,7 @@ footer p{margin:6px 0}
 
 <script>
 {
-const VERSIONS=[['20261210.V1','BA 碼別費用試算：正整數防呆、重複碼別提醒、BA09／BA09a 等級提醒、複製結果']];
+const VERSIONS=[['20261210.V2','全新介面：深藍頂列、深藍結果面板、柿橘重點色'],['20261210.V1','BA 碼別費用試算：正整數防呆、重複碼別提醒、BA09／BA09a 等級提醒、複製結果']];
 const QUOTA={2:10020,3:15460,4:18580,5:24100,6:28070,7:32090,8:36180};
 const CODES=[
  ['BA01','基本身體清潔',260,'次'],['BA02','基本日常照顧',195,'30分鐘'],['BA03','測量生命徵象',35,'次'],['BA04','協助進食或管灌餵食',130,'餐'],

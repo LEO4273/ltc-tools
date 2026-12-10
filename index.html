@@ -5,43 +5,63 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>居家督導小工具</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ece6dd,#1a1816);--paper:light-dark(#fbf9f6,#23201d);--ink:light-dark(#2a2521,#efe9e2);--mut:light-dark(#776c62,#a99e93);--acc:light-dark(#1d6b66,#5fc4b7);--line:light-dark(#d9cfc3,#3a3430)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-.wrap{max-width:880px;margin:0 auto;padding:clamp(28px,6vw,64px) 20px}
-h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 8px}
-.lead{color:var(--mut);margin:0 0 32px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-a.card{display:block;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;color:inherit;text-decoration:none}
-a.card:hover{border-color:var(--acc)}
-a.card:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.card h2{font-size:19px;margin:0 0 6px}
-.card p{margin:0;color:var(--mut);font-size:14px}
-.card .v{display:inline-block;margin-top:12px;font-size:12px;color:var(--acc);font-weight:700}
-.soon{opacity:.55;pointer-events:none}
-body{position:relative}
-.wm{position:absolute;top:2px;right:6px;font-size:11px;line-height:1.2;color:var(--bg);user-select:text;-webkit-user-select:text;cursor:text}
-.wm::selection{color:var(--ink);background:color-mix(in srgb,var(--acc) 35%,transparent)}
-footer{margin-top:40px;color:var(--mut);font-size:13px}
+:root{color-scheme:light dark;--hdr:light-dark(#14213d,#0a1120);--bg:light-dark(#eef2f7,#0d1526);--paper:light-dark(#ffffff,#16213a);--ink:light-dark(#14213d,#e8eefb);--mut:light-dark(#5b6b86,#93a3c0);--acc:light-dark(#e4572e,#ff8a65);--line:light-dark(#d5deeb,#2a3a5c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;position:relative}
+.wm{position:absolute;top:2px;right:6px;font-size:11px;line-height:1.2;color:var(--hdr);user-select:text;-webkit-user-select:text;cursor:text;padding:1px 2px;z-index:5}
+.wm::selection{color:#fff;background:rgba(255,255,255,.25)}
+.hero{background:var(--hdr);color:#fff;padding:clamp(40px,7vw,80px) 20px clamp(64px,9vw,110px);position:relative;overflow:hidden}
+.hero .in{max-width:960px;margin:0 auto;position:relative}
+.hero h1{font-size:clamp(32px,6vw,52px);line-height:1.08;margin:0 0 12px;font-weight:900;letter-spacing:.02em}
+.hero p{margin:0;color:rgba(255,255,255,.75);max-width:34em}
+.hero svg{position:absolute;right:-10px;top:50%;transform:translateY(-50%);width:min(42vw,360px);height:auto;opacity:.9}
+@media(max-width:640px){.hero svg{opacity:.18;width:70vw}.hero{padding-bottom:90px}}
+.wrap{max-width:960px;margin:-56px auto 0;padding:0 20px 48px;position:relative}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+a.card{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;color:inherit;text-decoration:none;box-shadow:0 10px 30px rgba(20,33,61,.08);transition:transform .15s,border-color .15s}
+a.card:hover{transform:translateY(-2px);border-color:var(--acc)}
+a.card:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ic{width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);display:grid;place-items:center;margin-bottom:14px}
+.ic svg{width:24px;height:24px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card h2{font-size:20px;margin:0 0 6px}
+.card p{margin:0 0 14px;color:var(--mut);font-size:14px;flex:1}
+.card .v{font-size:12px;color:var(--acc);font-weight:700}
+.soon{opacity:.6;pointer-events:none;box-shadow:none!important;border-style:dashed!important}
+footer{margin-top:36px;color:var(--mut);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <span class="wm">廖daddy 製</span>
+<section class="hero">
+  <div class="in">
+    <h1>居家督導小工具</h1>
+    <p>單位內部使用的長照工作小工具。資料只存在各自電腦的瀏覽器，不會上傳。</p>
+    <svg viewBox="0 0 360 240" aria-hidden="true">
+      <g stroke="rgba(255,255,255,.75)" stroke-width="3" fill="none">
+        <rect x="70" y="30" width="44" height="44"/><circle cx="246" cy="52" r="22"/><path d="M114 52H224M169 52V112M80 112H258M80 112V160M169 112V160M258 112V160"/>
+        <rect x="58" y="160" width="44" height="44" fill="rgba(255,255,255,.18)"/><circle cx="169" cy="182" r="22"/><circle cx="258" cy="182" r="22"/>
+      </g>
+      <path d="M58 160l44 44M80 160l22 22M58 182l22 22" stroke="rgba(255,255,255,.75)" stroke-width="2"/>
+      <rect x="140" y="146" width="146" height="72" rx="36" fill="none" stroke="#e4572e" stroke-width="3"/>
+    </svg>
+  </div>
+</section>
 <div class="wrap">
-  <h1>居家督導小工具</h1>
-  <p class="lead">單位內部使用的長照工作小工具。資料只存在各自電腦的瀏覽器，不會上傳。</p>
   <div class="grid">
     <a class="card" href="genogram/">
+      <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6"/><circle cx="18" cy="6" r="3"/><path d="M9 6h6M12 6v6M6 12h12M6 12v3M18 12v3"/><circle cx="6" cy="18" r="3"/><rect x="15" y="15" width="6" height="6"/></svg></div>
       <h2>家系圖小工具</h2>
       <p>點人物加入家人，自動排列與稱謂，標示同住、主要照顧者、關係線，可匯出 PNG 與文字摘要。</p>
-      <span class="v">20261210.V10</span>
+      <span class="v">20261210.V11</span>
     </a>
     <a class="card" href="fee/">
+      <div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2M14 10h2M8 14h2M14 14h2M8 18h2M14 18h2"/></svg></div>
       <h2>服務費用試算（BA 碼）</h2>
       <p>選 CMS 等級與身分別，輸入 BA 碼別每月次數，即時算出部分負擔、超額自費與剩餘額度。</p>
-      <span class="v">20261210.V1</span>
+      <span class="v">20261210.V2</span>
     </a>
     <a class="card soon" aria-disabled="true">
       <h2>更多工具</h2>
