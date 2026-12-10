@@ -146,7 +146,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 
 <script>
 {
-const VERSIONS=[['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
+const VERSIONS=[['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
 const S=36,R=18,SLOT=100,GY=140,KEY='ltc-genogram-v2',OLDKEY='ltc-genogram-test-v1';
 const STATUS=['已婚','離婚','分居','同居','未婚','喪偶','不詳'];
 const RELS={親密:'#2f8f7f',非常親密:'#2f8f7f',疏離:'#8a8178',衝突:'#c0392b',親密但衝突:'#b05a1e',斷絕:'#444'};
@@ -281,7 +281,21 @@ function build(c,forExport){
   const hm=st.house.filter(id=>pos[id]);
   if(hm.length){let sh='';const pts=hm.map(id=>pos[id]);
     pts.forEach(p=>sh+=`<rect x="${p.x-40}" y="${p.y-34}" width="80" height="104" rx="22"/>`);
-    const inT=new Set([0]);while(inT.size<pts.length){let b=null;inT.forEach(i=>pts.forEach((p,j)=>{if(inT.has(j))return;const d=Math.hypot(p.x-pts[i].x,p.y-pts[i].y);if(!b||d<b[2])b=[i,j,d]}));inT.add(b[1]);const A=pts[b[0]],B=pts[b[1]];sh+=`<path d="M${A.x} ${A.y+16}L${B.x} ${B.y+16}" stroke-width="64" stroke-linecap="round"/>`}
+    // connect members with bands that avoid people who do not live there
+    const out=st.people.filter(q=>!st.house.includes(q.id)&&pos[q.id]).map(q=>({x:pos[q.id].x,y:pos[q.id].y+16}));
+    const segD=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)};
+    const clear=poly=>out.every(o=>{for(let i=1;i<poly.length;i++)if(segD(o,poly[i-1],poly[i])<47)return false;return true});
+    const plen=poly=>poly.slice(1).reduce((s,q,i)=>s+Math.hypot(q.x-poly[i].x,q.y-poly[i].y),0);
+    const route=(A,B)=>{const a={x:A.x,y:A.y+16},b={x:B.x,y:B.y+16};
+      const cands=[[a,b],[a,{x:b.x,y:a.y},b],[a,{x:a.x,y:b.y},b]];
+      for(const c of cands.sort((m,n)=>plen(m)-plen(n)))if(clear(c))return{poly:c,cost:plen(c),w:56};
+      // try a detour row between the two generations, or below/above them
+      const ys=[(a.y+b.y)/2,Math.max(a.y,b.y)+GY*.5,Math.min(a.y,b.y)-GY*.5];
+      for(const y of ys){const c=[a,{x:a.x,y},{x:b.x,y},b];if(clear(c))return{poly:c,cost:plen(c)+40,w:56}}
+      return{poly:null,cost:plen([a,b])+1e5}};
+    const inT=new Set([0]);const R2={};const rt=(i,j)=>R2[i+'-'+j]||(R2[i+'-'+j]=route(pts[i],pts[j]));
+    while(inT.size<pts.length){let b=null;inT.forEach(i=>pts.forEach((p,j)=>{if(inT.has(j))return;const r=rt(i,j);if(!b||r.cost<b[2].cost)b=[i,j,r]}));inT.add(b[1]);
+      const r=b[2];if(r.poly)sh+=`<path d="M${r.poly.map(q=>q.x+' '+q.y).join('L')}" fill="none" stroke-width="${r.w}" stroke-linecap="round" stroke-linejoin="round"/>`}
     o+=`<g opacity=".10" style="fill:${c.hh};stroke:${c.hh}">${sh}</g><g filter="url(#hhf)" style="fill:#000;stroke:#000">${sh}</g>`}
   // unions & child lines
   const rowCnt={};
