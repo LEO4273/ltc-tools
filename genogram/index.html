@@ -57,6 +57,7 @@ h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
     <button class="btn" id="zin" aria-label="放大">＋</button>
     <button class="btn" id="fit">全圖</button>
     <span class="sep"></span>
+    <button class="btn" id="restart">重新開始</button>
     <button class="btn" id="infoBtn">摘要與圖資訊</button>
     <div class="menu" id="expMenu">
       <button class="btn pri" id="expBtn" aria-haspopup="true">匯出與檔案 ▾</button>
@@ -69,7 +70,6 @@ h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
         <button data-act="open">開啟編輯檔…</button>
         <hr>
         <button data-act="sample">載入範例家庭</button>
-        <button data-act="reset" class="dz">清空重建</button>
       </div>
     </div>
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
@@ -146,7 +146,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 
 <script>
 {
-const VERSIONS=[['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
+const VERSIONS=[['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
 const S=36,R=18,SLOT=100,GY=140,KEY='ltc-genogram-v2',OLDKEY='ltc-genogram-test-v1';
 const STATUS=['已婚','離婚','分居','同居','未婚','喪偶','不詳'];
 const RELS={親密:'#2f8f7f',非常親密:'#2f8f7f',疏離:'#8a8178',衝突:'#c0392b',親密但衝突:'#b05a1e',斷絕:'#444'};
@@ -186,7 +186,7 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function undo(){if(!hist.length)return;fut.push(JSON.stringify(st));st=JSON.parse(hist.pop());fix();update()}
 function redo(){if(!fut.length)return;hist.push(JSON.stringify(st));st=JSON.parse(fut.pop());fix();update()}
 function fix(){if(sel&&((sel.t==='p'&&!P(sel.id))||(sel.t==='u'&&!U(sel.id))||(sel.t==='r'&&!st.rels.find(r=>r.id===sel.id))))sel=null}
-function update(){render();renderPanel();persist();$('undo').disabled=!hist.length;$('redo').disabled=!fut.length;$('sampleTag').textContent=st.sample?'範例資料（虛構），可按「匯出與檔案 ▸ 清空重建」從個案開始':''}
+function update(){render();renderPanel();persist();$('undo').disabled=!hist.length;$('redo').disabled=!fut.length;$('sampleTag').textContent=st.sample?'範例資料（虛構），按「重新開始」可從個案開始畫':''}
 
 /* ---------- kinship ---------- */
 function kin(){
@@ -542,7 +542,8 @@ menu.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');i
   if(a==='json'){const o={...st};delete o.sample;saveFile(fname('json'),JSON.stringify(o,null,1))}
   if(a==='open')$('fileIn').click();
   if(a==='sample'&&await ask('載入範例家庭會取代目前的圖（可按「復原」找回），繼續？','載入')){snap();st=sample();sel={t:'p',id:st.caseId};setHH(false);update();fit()}
-  if(a==='reset'&&await ask('清空目前的家系圖，只留下個案？（可按「復原」找回）','清空')){snap();st={...blank(),title:st.title,drawer:st.drawer};sel={t:'p',id:1};setHH(false);update();fit()}});
+});
+$('restart').onclick=async()=>{if(!await ask('重新開始會清除目前的圖，只留下個案。（按「復原」可以找回）','重新開始'))return;snap();st={...blank(),drawer:st.drawer};sel=window.innerWidth>760?{t:'p',id:1}:null;setHH(false);update();fit();toast('已重新開始：點個案加入家人')};
 $('fileIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const o=JSON.parse(await f.text());if(!Array.isArray(o.people)||!Array.isArray(o.unions)||!Array.isArray(o.kids)||!o.people.some(p=>p.id===o.caseId))throw 0;
     if(!await ask(`開啟「${f.name}」會取代目前的圖（可按「復原」找回），繼續？`,'開啟'))return;
@@ -556,7 +557,7 @@ function ask(msg,ok){return new Promise(r=>{$('mTxt').textContent=msg;$('mOk').t
 
 /* ---------- start ---------- */
 try{const s=localStorage.getItem(KEY)||localStorage.getItem(OLDKEY);st=s?migrate(JSON.parse(s)):null}catch(e){st=null}
-if(!st||!st.people.length||!st.people.some(p=>p.id===st.caseId))st=sample();
+if(!st||!st.people.length||!st.people.some(p=>p.id===st.caseId))st=blank();
 $('ver').textContent=VERSIONS[0][0];
 sel=window.innerWidth>760?{t:'p',id:st.caseId}:null;
 update();requestAnimationFrame(fit);
