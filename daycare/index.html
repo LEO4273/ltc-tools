@@ -16,8 +16,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 .hero .in{max-width:960px;margin:0 auto;position:relative}
 .hero h1{font-size:clamp(32px,6vw,52px);line-height:1.08;margin:0 0 12px;font-weight:900;letter-spacing:.02em}
 .hero p{margin:0;color:rgba(255,255,255,.75);max-width:34em}
-.hero .stk{position:absolute;right:-20px;top:50%;transform:translateY(-44%);width:min(44vw,440px);height:auto}
+.hero .stk{position:absolute;right:-10px;top:50%;transform:translateY(-46%);width:min(40vw,390px);height:auto}
 .hero .in{min-height:170px}
+@media(min-width:641px){.hero h1,.hero p{max-width:calc(100% - min(40vw,390px) + 10px)}}
 @media(max-width:640px){.hero .stk{position:static;transform:none;display:block;width:min(92%,340px);margin:16px auto -8px}.hero{padding-bottom:84px}}
 .wrap{max-width:960px;margin:-56px auto 0;padding:0 20px 48px;position:relative}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
@@ -40,7 +41,7 @@ footer{margin-top:36px;color:var(--mut);font-size:13px}
   <div class="in">
     <h1>日照專業小工具</h1>
     <p>日間照顧中心內部使用的工作小工具。資料只存在各自電腦的瀏覽器，不會上傳。</p>
-    <img class="stk" src="../img/hero.webp" width="900" height="535" alt="照服員拿著紀錄板，和阿嬤、坐輪椅的阿公開心互動的插圖">
+    <img class="stk" src="../img/daycare-hero.webp" width="900" height="607" alt="日照中心前，照服員拿著平板和阿嬤、坐輪椅的阿公開心比讚的插圖">
   </div>
 </section>
 <div class="wrap">
