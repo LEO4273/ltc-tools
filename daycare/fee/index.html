@@ -49,8 +49,9 @@ h1 small{font-size:12px;color:rgba(255,255,255,.55);font-weight:400;margin-left:
 .flag{display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);border-radius:12px;padding:8px 14px;cursor:pointer;min-height:48px}
 .flag input{width:20px;height:20px;accent-color:#e4572e}
 .flag small{display:block;font-size:11.5px;color:rgba(255,255,255,.6)}
+.flag[hidden],.card[hidden],.grp[hidden]{display:none}
 .flag.on{background:rgba(228,87,46,.22);border-color:#e4572e}
-@media(max-width:760px){.pick{grid-template-columns:1fr}.cms{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.pick{grid-template-columns:1fr}.cms{grid-template-columns:repeat(4,minmax(0,1fr))}.flags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.flag{padding:8px 10px;gap:8px}}
 </style>
 <header>
   <div class="hin">
@@ -64,7 +65,7 @@ h1 small{font-size:12px;color:rgba(255,255,255,.55);font-weight:400;margin-left:
     <div class="flags">
       <label class="flag" id="fFw"><input type="checkbox" id="fw"><span>聘僱外籍看護<small>額度 × 30%</small></span></label>
       <label class="flag" id="fResp"><input type="checkbox" id="resp"><span>喘息／短照<small>另有年度額度，不扣長照額度</small></span></label>
-      <label class="flag" id="fInd"><input type="checkbox" id="ind"><span>原民區／離島<small>改用原民、離島價格</small></span></label>
+      <label class="flag" id="fInd" hidden><input type="checkbox" id="ind"><span>原民區／離島<small>改用原民、離島價格</small></span></label>
     </div>
   </div>
 </header>
@@ -197,7 +198,7 @@ footer summary{cursor:pointer}footer p{margin:6px 0}
 
 <script>
 {
-const VERSIONS=[['20261214.V3','新增「喘息／短照」勾選：GA03、GA04、GA06（短照 SC03、SC04、SC06 限聘外籍看護）；結果分日照、喘息短照、自費三塊；複製改為給家屬的費用說明'],['20261214.V2','移除 BD01、BD03 的橘色提示文字'],['20261214.V1','日照費用試算：依等級自動帶 BB 碼、額度內／自費、自訂自費項目、外籍看護 30%、原民離島價格、天數與正整數防呆']];
+const VERSIONS=[['20261214.V4','暫時隱藏「原民區／離島」選項'],['20261214.V3','新增「喘息／短照」勾選：GA03、GA04、GA06（短照 SC03、SC04、SC06 限聘外籍看護）；結果分日照、喘息短照、自費三塊；複製改為給家屬的費用說明'],['20261214.V2','移除 BD01、BD03 的橘色提示文字'],['20261214.V1','日照費用試算：依等級自動帶 BB 碼、額度內／自費、自訂自費項目、外籍看護 30%、原民離島價格、天數與正整數防呆']];
 const QUOTA={2:10020,3:15460,4:18580,5:24100,6:28070,7:32090,8:36180};
 const IDT=[['0','第一類','低收入戶 0%'],['0.05','第二類','中低收 5%'],['0.16','第三類','一般戶 16%']];
 // [全日碼, 全日價, 半日碼, 半日價, 原民全日, 原民半日]
@@ -221,6 +222,8 @@ $('ver').textContent=VERSIONS[0][0];
 $('vers').innerHTML=VERSIONS.map(([v,t])=>`<p><b>${v}</b>　${t}</p>`).join('');
 $('cms').innerHTML=Object.entries(QUOTA).map(([k,v])=>`<button role="radio" data-cms="${k}"><b>${k}</b><span>${fmt(v)}</span></button>`).join('');
 $('idt').innerHTML=IDT.map(([v,a,b])=>`<button role="radio" data-idt="${v}"><b>${a}</b><span>${b}</span></button>`).join('');
+// 原民區／離島選項暫時隱藏（之後需要時把 SHOW_IND 改成 true，並拿掉 fInd 的 hidden）
+const SHOW_IND=false;if(!SHOW_IND)st.ind=false;
 st.rq=st.rq||{};st.rs=st.rs||{};$('fw').checked=st.fw;$('ind').checked=st.ind;$('resp').checked=!!st.resp;
 let tt;function toast(m,good){const t=$('toast');t.textContent=m;t.className=good?'ok on':'on';clearTimeout(tt);tt=setTimeout(()=>t.className=good?'ok':'',2800)}
 const badMsg=x=>/^0+$/.test(x)?'請留空或輸入大於 0 的正整數':/[.。]/.test(x)?'不能有小數點，請輸入正整數':/-/.test(x)?'不能是負數，請輸入正整數':'只能輸入正整數（1、2、3…）';
