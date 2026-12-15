@@ -108,7 +108,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
     <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
     <div id="hint">點人物或線條編輯；拖曳人物微調位置，拖曳空白處移動畫面</div>
     <div id="hhBar"><span id="hhTxt">同住模式</span><button id="hhDone">完成</button></div>
-    <div class="legend">□ 男　○ 女　全斜線：個案　半斜線：身障　×：死亡　藍框：同住　虛線子女線：收養</div>
+    <div class="legend">□ 男　○ 女　全斜線：個案　半斜線：身障　×：死亡　藍框：同住　虛線子女線：收養　人字形：雙胞胎</div>
     <div class="sample" id="sampleTag"></div>
   </div>
 
@@ -161,7 +161,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 
 <script>
 {
-const VERSIONS=[['20261210.V14','同住框只走橫直線並避開未同住的人（含名字區域）'],['20261210.V13','改回 V11 版面（頂部工具列、右側設定面板）'],['20261210.V12','左側工具列版（已停用）'],['20261210.V11','全新介面：深藍頂列、方格紙畫布、柿橘重點色、藍色同住框'],['20261210.V10','介面細節調整'],['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
+const VERSIONS=[['20261215.V15','新增雙胞胎（人字形子女線）與外看（獨立人物，不畫家族連線）'],['20261210.V14','同住框只走橫直線並避開未同住的人（含名字區域）'],['20261210.V13','改回 V11 版面（頂部工具列、右側設定面板）'],['20261210.V12','左側工具列版（已停用）'],['20261210.V11','全新介面：深藍頂列、方格紙畫布、柿橘重點色、藍色同住框'],['20261210.V10','介面細節調整'],['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
 const S=36,R=18,SLOT=100,GY=140,KEY='ltc-genogram-v2',OLDKEY='ltc-genogram-test-v1';
 const STATUS=['已婚','離婚','分居','同居','未婚','喪偶','不詳'];
 const RELS={親密:'#2f8f7f',非常親密:'#2f8f7f',疏離:'#8a8178',衝突:'#c0392b',親密但衝突:'#b05a1e',斷絕:'#444'};
@@ -173,7 +173,7 @@ const svg=$('svg'),stage=$('stage'),panel=$('panel');
 let st,hist=[],fut=[],sel=null,hhMode=false,view={k:1,tx:0,ty:0},L=null,DL=null,childUnion={};
 
 /* ---------- data ---------- */
-const person=(id,sex,o={})=>({id,sex,name:'',age:'',role:'normal',dead:false,carer:false,contact:false,note:'',dx:0,dy:0,...o});
+const person=(id,sex,o={})=>({id,sex,name:'',age:'',role:'normal',dead:false,carer:false,contact:false,note:'',kind:'',dx:0,dy:0,...o});
 function blank(){return{v:2,title:'',drawer:'',date:today(),next:2,caseId:1,people:[person(1,'m')],unions:[],kids:[],house:[],rels:[]}}
 function sample(){
   const s=blank();const P=(sex,o={})=>{const p=person(s.next++,sex,o);s.people.push(p);return p.id};
@@ -213,7 +213,7 @@ function kin(){
   return res}
 function chain(id,K){const c=[];let x=id;while(x!=null&&K[x]){c.unshift(x);x=K[x].prev}return c}
 function term(id,K,memo={}){
-  if(memo[id])return memo[id];const p=P(id),k=K[id];if(!k)return '成員';
+  if(memo[id])return memo[id];const p=P(id),k=K[id];if(p.kind==='fw')return memo[id]='外看';if(!k)return '成員';
   const m=p.sex==='m',path=k.path.join('');if(!path)return '個案';
   const ch=chain(id,K),sx=i=>ch[i]!=null?P(ch[i]).sex:null;
   const T={P:m?'案父':'案母',C:m?'案子':'案女',PP:sx(1)==='m'?(m?'案祖父':'案祖母'):(m?'案外祖父':'案外祖母'),PC:m?'案兄弟':'案姊妹',PS:m?'案繼父':'案繼母',SP:sx(1)==='f'?(m?'案岳父':'案岳母'):(m?'案公公':'案婆婆'),SC:m?'案繼子':'案繼女',CS:m?'案婿':'案媳',CC:sx(1)==='m'?(m?'案孫':'案孫女'):(m?'案外孫':'案外孫女'),PCC:sx(2)==='m'?(m?'案姪':'案姪女'):(m?'案甥':'案甥女'),CCC:m?'案曾孫':'案曾孫女',PPP:m?'案曾祖父':'案曾祖母',PCS:sx(2)==='m'?(m?'案姊妹夫':'案兄弟之妻'):(m?'案姊妹之夫':'案嫂弟媳'),SPC:m?'案配偶之兄弟':'案配偶之姊妹'};
@@ -291,7 +291,7 @@ function relPath(A,B,type){
 function build(c,forExport){
   const {pos,K}=L,memo={};let o='';
   o+=`<defs><pattern id="ht" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:${c.ln}" stroke-width="1.6"/></pattern>
-  <filter id="hhg" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b"/><feComponentTransfer in="b" result="g"><feFuncA type="linear" slope="14" intercept="-6"/></feComponentTransfer><feFlood style="flood-color:${c.hh}" flood-opacity=".12"/><feComposite in2="g" operator="in" result="fillc"/><feMorphology in="g" operator="dilate" radius="1.6" result="d"/><feComposite in="d" in2="g" operator="out" result="r"/><feFlood style="flood-color:${c.hh}"/><feComposite in2="r" operator="in" result="ring"/><feMerge><feMergeNode in="fillc"/><feMergeNode in="ring"/></feMerge></filter></defs>`;
+  <filter id="hhg" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b"/><feComponentTransfer in="b" result="g"><feFuncA type="linear" slope="14" intercept="-6"/></feComponentTransfer><feFlood style="flood-color:${c.hh}" flood-opacity=".12"/><feComposite in2="g" operator="in" result="fillc"/><feMorphology in="g" operator="dilate" radius="1.6" result="d"/><feComposite in="d" in2="g" operator="out" result="r"/><feFlood style="flood-color:${c.hh}"/><feComposite in2="r" operator="in" result="ring"/><feMerge><feMergeNode in="fillc"/><feMergeNode in="ring"/></feMerge></filter></defs>`;
   // household
   const hm=st.house.filter(id=>pos[id]);
   if(hm.length){let sh='';const pts=hm.map(id=>pos[id]);
@@ -336,8 +336,10 @@ function build(c,forExport){
     else return;
     const ks=st.kids.filter(k=>k.u===u.id&&pos[k.c]);
     if(ks.length){const ry=Math.round(my/10),n=rowCnt[ry]=(rowCnt[ry]||0)+1;const by=Math.max(...ks.map(k=>pos[k.c].y))-GY*.5+((n-1)%3)*14;const xs=ks.map(k=>pos[k.c].x);
-      let d=`<path d="M${mx} ${my}V${by}M${Math.min(mx,...xs)} ${by}H${Math.max(mx,...xs)}" fill="none" style="stroke:${c.ln}" stroke-width="1.6"/>`;
-      ks.forEach(k=>{const dsh=k.t==='adopt'?'6 4':k.t==='foster'?'2 4':'';d+=`<path d="M${pos[k.c].x} ${by}V${pos[k.c].y-R}" fill="none" style="stroke:${c.ln}" stroke-width="1.6" ${dsh?`stroke-dasharray="${dsh}"`:''}/>`});
+      const apx={};ks.forEach(k=>{if(k.tw){const g=ks.filter(x=>x.tw===k.tw);apx[k.c]=g.reduce((s2,x)=>s2+pos[x.c].x,0)/g.length}});
+      const tops=ks.map(k=>apx[k.c]??pos[k.c].x);
+      let d=`<path d="M${mx} ${my}V${by}M${Math.min(mx,...tops)} ${by}H${Math.max(mx,...tops)}" fill="none" style="stroke:${c.ln}" stroke-width="1.6"/>`;
+      ks.forEach(k=>{const dsh=k.t==='adopt'?'6 4':k.t==='foster'?'2 4':'';const ax=apx[k.c]??pos[k.c].x;d+=`<path d="M${ax} ${by}L${pos[k.c].x} ${pos[k.c].y-R}" fill="none" style="stroke:${c.ln}" stroke-width="1.6" ${dsh?`stroke-dasharray="${dsh}"`:''}/>`});
       line=d+line}
     o+=line});
   // emotional relationship lines
@@ -374,7 +376,7 @@ function zoom(f,cx=stage.clientWidth/2,cy=stage.clientHeight/2){const k=Math.min
 /* ---------- summary text ---------- */
 function summary(){
   const K=L?L.K:kin(),lb=id=>label(id,K),c=P(st.caseId);
-  const desc=id=>{const p=P(id);return lb(id)+(p.age?p.age+'歲':'')+(p.dead?'（歿）':'')};
+  const desc=id=>{const p=P(id),k=kidRec(id);return lb(id)+(p.age?p.age+'歲':'')+(p.dead?'（歿）':'')+(k&&k.tw?'（雙胞胎）':'')};
   const lines=[];
   lines.push(`個案：${c.sex==='m'?'男':'女'}性${c.age?'，'+c.age+'歲':''}${c.note?'，'+c.note:''}。`);
   const pu=parentU(c.id);
@@ -390,11 +392,13 @@ function summary(){
   lines.push(`主要照顧者：${car.length?car.map(p=>lb(p.id)).join('、'):'未標示'}。`);
   lines.push(`主要聯絡人：${con.length?con.map(p=>lb(p.id)).join('、'):'未標示'}。`);
   if(dis.length)lines.push(`家中身障者：${dis.map(p=>lb(p.id)).join('、')}。`);
+  const fw=st.people.filter(p=>p.kind==='fw');if(fw.length)lines.push(`外看：${fw.map(p=>lb(p.id)+(p.note?'（'+p.note+'）':'')+(st.house.includes(p.id)?'，同住':'')).join('、')}。`);
   if(st.rels.length)lines.push(`家庭關係：${st.rels.map(r=>`${lb(r.a)}與${lb(r.b)}${r.type}`).join('；')}。`);
   return lines.join('\n')}
 
 /* ---------- edits ---------- */
 function newP(sex,o={}){const p=person(st.next++,sex,o);st.people.push(p);return p.id}
+function addFW(){return newP('f',{kind:'fw'})}
 function addParent(id,sex){let pu=parentU(id);
   if(pu){const has=[pu.a,pu.b].filter(x=>x!=null).map(x=>P(x).sex);if(has.includes(sex)){toast(sex==='m'?'已有父親':'已有母親');return null}
     const np=newP(sex);if(pu.a==null)pu.a=np;else pu.b=np;return np}
@@ -410,12 +414,18 @@ function addChild(id,sex){const us=unionsOf(id);let uid=childUnion[id];
   if(!us.find(u=>u.id===uid))uid=us.length?us[us.length-1].id:null;
   if(uid==null){const u={id:st.next++,a:id,b:null,status:'已婚'};st.unions.push(u);uid=u.id}
   const np=newP(sex);st.kids.push({c:np,u:uid,t:'bio'});return np}
-function moveKid(id,dir){const k=kidRec(id);if(!k)return false;const sib=st.kids.filter(x=>x.u===k.u);const i=sib.indexOf(k),j=i+dir;if(j<0||j>=sib.length)return false;
-  const a=st.kids.indexOf(sib[i]),b=st.kids.indexOf(sib[j]);[st.kids[a],st.kids[b]]=[st.kids[b],st.kids[a]];return true}
+function units(uid){const us=[],seen=new Set();st.kids.filter(k=>k.u===uid).forEach(k=>{if(seen.has(k))return;const g=k.tw?st.kids.filter(x=>x.u===uid&&x.tw===k.tw):[k];g.forEach(x=>seen.add(x));us.push(g)});return us}
+function setOrder(uid,us){const flat=us.flat();let i=0;st.kids=st.kids.map(k=>k.u===uid?flat[i++]:k)}
+function normTwins(){const ids=[...new Set(st.kids.map(k=>k.u))];ids.forEach(uid=>{const cnt={};st.kids.forEach(k=>{if(k.u===uid&&k.tw)cnt[k.tw]=(cnt[k.tw]||0)+1});st.kids.forEach(k=>{if(k.u===uid&&k.tw&&cnt[k.tw]<2)delete k.tw});setOrder(uid,units(uid))});
+  st.kids.forEach(k=>{if(k.tw&&!st.kids.some(x=>x!==k&&x.tw===k.tw&&x.u===k.u))delete k.tw})}
+function moveKid(id,dir){const k=kidRec(id);if(!k)return false;const us=units(k.u);const i=us.findIndex(g=>g.includes(k)),j=i+dir;if(j<0||j>=us.length)return false;
+  [us[i],us[j]]=[us[j],us[i]];setOrder(k.u,us);return true}
+function setTwin(id,with_){const k=kidRec(id);if(!k)return;delete k.tw;if(with_){const o=kidRec(with_);if(!o||o.u!==k.u)return;if(!o.tw)o.tw=st.next++;k.tw=o.tw;
+  st.kids.splice(st.kids.indexOf(k),1);const last=st.kids.filter(x=>x.tw===o.tw).pop();st.kids.splice(st.kids.indexOf(last)+1,0,k)}normTwins()}
 function reach(from,skip){const seen=new Set([from]),q=[from];while(q.length){const id=q.shift();const nb=[];const pu=parentU(id);if(pu)nb.push(pu.a,pu.b);unionsOf(id).forEach(u=>{nb.push(other(u,id));kidsOf(u.id).forEach(c=>nb.push(c))});
     nb.forEach(x=>{if(x!=null&&x!==skip&&!seen.has(x)){seen.add(x);q.push(x)}})}return seen}
 async function delPerson(id){if(id===st.caseId){toast('個案不能刪除；可先把別人設為個案');return}
-  const keep=reach(st.caseId,id);const gone=st.people.filter(p=>!keep.has(p.id)&&p.id!==id);
+  const before=reach(st.caseId,null),keep=reach(st.caseId,id);const gone=st.people.filter(p=>before.has(p.id)&&!keep.has(p.id)&&p.id!==id);
   const nm=label(id,L.K);
   if(!await ask(gone.length?`刪除「${nm}」，並一併刪除只透過他連到個案的 ${gone.length} 位成員？`:`刪除「${nm}」？`,'刪除'))return;
   snap();const rm=new Set([id,...gone.map(p=>p.id)]);
@@ -423,7 +433,7 @@ async function delPerson(id){if(id===st.caseId){toast('個案不能刪除；可�
   st.unions.forEach(u=>{if(rm.has(u.a))u.a=null;if(rm.has(u.b))u.b=null});
   st.kids=st.kids.filter(k=>!rm.has(k.c));
   st.unions=st.unions.filter(u=>(u.a!=null&&u.b!=null)||((u.a!=null||u.b!=null)&&kidsOf(u.id).length));
-  st.kids=st.kids.filter(k=>U(k.u));st.house=st.house.filter(h=>!rm.has(h));st.rels=st.rels.filter(r=>!rm.has(r.a)&&!rm.has(r.b));
+  st.kids=st.kids.filter(k=>U(k.u));normTwins();st.house=st.house.filter(h=>!rm.has(h));st.rels=st.rels.filter(r=>!rm.has(r.a)&&!rm.has(r.b));
   sel={t:'p',id:st.caseId};update()}
 
 /* ---------- panel ---------- */
@@ -437,11 +447,26 @@ function renderPanel(){
     <div class="sum" id="sumTxt">${esc(summary())}</div>
     <button class="btn w100" data-a="copysum" style="margin-top:8px">複製摘要</button>
     <div class="sec">使用方式</div>
-    <p class="sub">點任一人物：加家人、改設定、加關係線。點人物或婚姻線都能改婚姻狀態（離婚、分居、同居…）；點婚姻線可加這段關係的子女。點關係線：改類型或刪除。拖曳人物可微調，按「排列」回到自動排列。</p>
+    <p class="sub">點任一人物：加家人、改設定、加關係線。點人物或婚姻線都能改婚姻狀態（離婚、分居、同居…）；點婚姻線可加這段關係的子女。點關係線：改類型或刪除。雙胞胎：點子女後用「＋雙胞胎兄弟／姊妹」，或在「雙胞胎（同一胎）」選擇手足。外看：點任一人按「＋外看」，在備註寫照顧誰。拖曳人物可微調，按「排列」回到自動排列。</p>
     <button class="btn w100" data-a="selcase">選取個案開始編輯</button>
     <div class="sec">版本紀錄</div>
     ${VERSIONS.map(([v,t])=>`<p class="sub" style="margin:0 0 6px"><b>${v}</b>　${t}</p>`).join('')}`;return}
-  if(sel.t==='p'){const p=P(sel.id);const isC=p.id===st.caseId;const auto=term(p.id,K,{});
+  if(sel.t==='p'&&P(sel.id).kind==='fw'){const p=P(sel.id);const myRels=st.rels.filter(r=>r.a===p.id||r.b===p.id);const others=st.people.filter(x=>x.id!==p.id);
+    panel.innerHTML=`<button class="close" data-a="close" aria-label="關閉">×</button><h2>${esc(lb(p.id))}</h2><p class="sub">外看・不畫家族連線</p>
+    <div class="sec">外看設定</div>
+    <label class="fld"><span>顯示名稱（留空＝外看）</span><input type="text" data-f="name" value="${esc(p.name)}" placeholder="外看"></label>
+    <div class="fld"><span>性別</span><div class="seg"><button data-a="sex-m" class="${p.sex==='m'?'on':''}">男 □</button><button data-a="sex-f" class="${p.sex==='f'?'on':''}">女 ○</button></div></div>
+    <label class="fld"><span>年齡</span><input type="number" min="0" max="120" inputmode="numeric" data-f="age" value="${esc(p.age)}"></label>
+    <label class="chk"><input type="checkbox" data-c="carer" ${p.carer?'checked':''}>主要照顧者</label>
+    <label class="chk"><input type="checkbox" data-c="contact" ${p.contact?'checked':''}>主要聯絡人</label>
+    <label class="chk"><input type="checkbox" data-c="house" ${st.house.includes(p.id)?'checked':''}>同住（藍框）</label>
+    <label class="fld" style="margin-top:8px"><span>備註（例如：照顧案主、案妻；印尼籍）</span><textarea data-f="note">${esc(p.note)}</textarea></label>
+    <div class="sec">關係線（親密、衝突等）</div>
+    ${myRels.map(r=>{const o=r.a===p.id?r.b:r.a;return`<div class="rl"><span>與 ${esc(lb(o))}：<b style="color:${RELS[r.type]}">${esc(r.type)}</b></span><button data-a="rdel" data-id="${r.id}" aria-label="刪除關係線">刪除</button></div>`}).join('')}
+    <div class="inl"><select id="relWho" aria-label="對象">${others.map(x=>`<option value="${x.id}">${esc(lb(x.id))}</option>`).join('')}</select><select id="relType" aria-label="關係類型">${Object.keys(RELS).map(t=>`<option>${t}</option>`).join('')}</select><button class="btn" data-a="radd">加入</button></div>
+    ${(p.dx||p.dy)?`<button class="btn w100" data-a="repos" style="margin-top:6px">還原自動位置</button>`:''}
+    <button class="btn del" data-a="del">刪除外看</button>`}
+  else if(sel.t==='p'){const p=P(sel.id);const isC=p.id===st.caseId;const auto=term(p.id,K,{});
     const us=unionsOf(p.id);const cu=us.find(u=>u.id===childUnion[p.id])?childUnion[p.id]:(us.length?us[us.length-1].id:'');
     const kr=kidRec(p.id);const myRels=st.rels.filter(r=>r.a===p.id||r.b===p.id);
     const others=st.people.filter(x=>x.id!==p.id);
@@ -452,6 +477,8 @@ function renderPanel(){
       <button class="btn" data-a="sb-m">＋兄弟</button><button class="btn" data-a="sb-f">＋姊妹</button>
       <button class="btn" data-a="sp">＋${p.sex==='m'?'妻子':'丈夫'}</button><button class="btn" data-a="sp2">＋${p.sex==='m'?'丈夫':'妻子'}</button>
       <button class="btn" data-a="ch-m">＋兒子</button><button class="btn" data-a="ch-f">＋女兒</button>
+      ${kr?`<button class="btn" data-a="tw-m">＋雙胞胎兄弟</button><button class="btn" data-a="tw-f">＋雙胞胎姊妹</button>`:''}
+      <button class="btn" data-a="fw" style="grid-column:1/-1">＋外看（不畫連線）</button>
     </div>
     ${us.length>1?`<label class="fld"><span>新子女屬於哪段關係</span><select data-cu>${us.map(u=>{const o=other(u,p.id);return`<option value="${u.id}" ${u.id===cu?'selected':''}>${o!=null?'與 '+esc(lb(o)):'單親（配偶未畫）'}</option>`}).join('')}</select></label>`:''}
     ${us.filter(u=>other(u,p.id)!=null).length?`<div class="sec">婚姻／伴侶狀態</div>${us.filter(u=>other(u,p.id)!=null).map(u=>`<label class="fld"><span>與 ${esc(lb(other(u,p.id)))}</span><select data-us="${u.id}">${STATUS.map(x=>`<option ${u.status===x?'selected':''}>${x}</option>`).join('')}</select></label>`).join('')}`:''}
@@ -467,6 +494,7 @@ function renderPanel(){
     <label class="fld" style="margin-top:8px"><span>備註（圖上顯示前 12 字）</span><textarea data-f="note">${esc(p.note)}</textarea></label>
     ${kr?`<div class="sec">與父母的關係</div>
     <label class="fld"><span>子女類型</span><select data-k="t">${Object.entries(KIDT).map(([v,t])=>`<option value="${v}" ${kr.t===v?'selected':''}>${t}</option>`).join('')}</select></label>
+    ${kidsOf(kr.u).length>1?`<label class="fld"><span>雙胞胎（同一胎）</span><select data-tw><option value="">不是雙胞胎</option>${kidsOf(kr.u).filter(x=>x!==p.id).map(x=>`<option value="${x}" ${kr.tw&&kidRec(x).tw===kr.tw?'selected':''}>與 ${esc(lb(x))} 同一胎</option>`).join('')}</select></label>`:''}
     <div class="grid"><button class="btn" data-a="kl">◀ 排行往前</button><button class="btn" data-a="kr">排行往後 ▶</button></div>`:''}
     <div class="sec">關係線（親密、衝突等）</div>
     ${myRels.map(r=>{const o=r.a===p.id?r.b:r.a;return`<div class="rl"><span>與 ${esc(lb(o))}：<b style="color:${RELS[r.type]}">${esc(r.type)}</b></span><button data-a="rdel" data-id="${r.id}" aria-label="刪除關係線">刪除</button></div>`}).join('')}
@@ -500,12 +528,15 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if
     if(a==='sb-m')np=addSibling(id,'m');if(a==='sb-f')np=addSibling(id,'f');
     if(a==='sp')np=addSpouse(id,p.sex==='m'?'f':'m');if(a==='sp2')np=addSpouse(id,p.sex);
     if(a==='ch-m')np=addChild(id,'m');if(a==='ch-f')np=addChild(id,'f');
+    if(a==='tw-m'||a==='tw-f'){const k=kidRec(id);np=newP(a==='tw-m'?'m':'f');st.kids.push({c:np,u:k.u,t:k.t});setTwin(np,id)}
+    if(a==='fw'){np=addFW()}
     if(a==='sex-m')p.sex='m';if(a==='sex-f')p.sex='f';
     if(a==='mkcase'){st.caseId=id;p.role='normal'}
     if(a==='repos'){p.dx=0;p.dy=0}
     if((a==='kl'||a==='kr')&&!moveKid(id,a==='kl'?-1:1)){hist.pop();toast(a==='kl'?'已經是最前面':'已經是最後面');return}}
   else if(sel.t==='u'){if(a==='uc-m'||a==='uc-f'){np=newP(a==='uc-m'?'m':'f');st.kids.push({c:np,u:id,t:'bio'})}}
-  if(np==null&&/^(pa|sb|sp|ch|uc)/.test(a)){hist.pop();return}
+  if(np==null&&/^(pa|sb|sp|ch|uc|tw|fw)/.test(a)){hist.pop();return}
+  if(a==='fw'&&np!=null)sel={t:'p',id:np};
   update();if(np!=null){toast('已加入「'+label(np,L.K)+'」');if(!inView(np))fit()}});
 panel.addEventListener('focusin',e=>{if(e.target.dataset.f||e.target.dataset.g)snap()});
 panel.addEventListener('input',e=>{const t=e.target;
@@ -518,6 +549,7 @@ panel.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.s){snap();(sel.t==='p'?P(sel.id):U(sel.id))[t.dataset.s]=t.value;update()}
   if(t.dataset.us){snap();U(+t.dataset.us).status=t.value;update();return}
   if(t.dataset.k){snap();kidRec(sel.id).t=t.value;update()}
+  if(t.dataset.tw!=null){snap();setTwin(sel.id,t.value?+t.value:null);update();toast(t.value?'已設為雙胞胎':'已取消雙胞胎')}
   if(t.dataset.rt!=null){snap();st.rels.find(r=>r.id===sel.id).type=t.value;update()}});
 function inView(id){const p=L.pos[id];const x=p.x*view.k+view.tx,y=p.y*view.k+view.ty;return x>20&&y>20&&x<stage.clientWidth-20&&y<stage.clientHeight-60}
 
@@ -562,7 +594,7 @@ const ymd=()=>(st.date||today()).replace(/-/g,'');
 const fname=ext=>((st.title||'家系圖').replace(/[\\/:*?"<>|#&'()]/g,'').trim()||'家系圖')+'_'+ymd()+'.'+ext;
 function exportSVG(){const b=bbox(),top=36,foot=44,W=Math.max(b.w,440);const x0=b.x-(W-b.w)/2;
   const meta=[st.date&&'繪製日期：'+st.date,st.drawer&&'繪製者：'+st.drawer].filter(Boolean).join('　');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(b.h+top+foot)}" viewBox="${x0} ${b.y-top} ${W} ${b.h+top+foot}" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif"><rect x="${x0}" y="${b.y-top}" width="${W}" height="${b.h+top+foot}" fill="#fff"/><text x="${x0+16}" y="${b.y-top+24}" font-size="17" font-weight="700" fill="#222">${esc(st.title||'家系圖')}</text><text x="${x0+W-16}" y="${b.y-top+24}" font-size="11" fill="#666" text-anchor="end">${esc(meta)}</text>${build(PRINT,true)}<text x="${x0+16}" y="${b.y+b.h+14}" font-size="10.5" fill="#888">□男 ○女　全斜線：個案　半斜線：身障　×：死亡　藍框：同住</text><text x="${x0+16}" y="${b.y+b.h+30}" font-size="10.5" fill="#888">虛線子女線：收養　點線子女線：寄養${st.rels.length?'　關係線：雙線親密、鋸齒衝突、虛線疏離':''}</text></svg>`}
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(b.h+top+foot)}" viewBox="${x0} ${b.y-top} ${W} ${b.h+top+foot}" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif"><rect x="${x0}" y="${b.y-top}" width="${W}" height="${b.h+top+foot}" fill="#fff"/><text x="${x0+16}" y="${b.y-top+24}" font-size="17" font-weight="700" fill="#222">${esc(st.title||'家系圖')}</text><text x="${x0+W-16}" y="${b.y-top+24}" font-size="11" fill="#666" text-anchor="end">${esc(meta)}</text>${build(PRINT,true)}<text x="${x0+16}" y="${b.y+b.h+14}" font-size="10.5" fill="#888">□男 ○女　全斜線：個案　半斜線：身障　×：死亡　藍框：同住</text><text x="${x0+16}" y="${b.y+b.h+30}" font-size="10.5" fill="#888">虛線子女線：收養　點線子女線：寄養${st.kids.some(k=>k.tw)?'　人字形子女線：雙胞胎':''}${st.people.some(p=>p.kind==='fw')?'　外看：不畫家族連線':''}${st.rels.length?'　關係線：雙線親密、鋸齒衝突、虛線疏離':''}</text></svg>`}
 async function saveFile(name,data){
   if(DL){try{await DL.save({filename:name,data});toast('已下載 '+name)}catch(e){toast(e&&e.code==='declined'?'已取消下載':'下載失敗：'+(e&&(e.message||e.code)||'未知原因'))}return}
   if(window.claude){toast('這個檢視無法下載檔案；請在 claude.ai 開啟此頁再試');return}
