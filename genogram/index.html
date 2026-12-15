@@ -65,7 +65,7 @@ h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
     <button class="btn" id="redo">重做</button>
     <span class="sep"></span>
     <button class="btn" id="hhBtn">同住</button>
-    <button class="btn" id="arrange" title="清除拖曳調整，回到自動排列">排列</button>
+    <button class="btn" id="arrange" title="把拖曳過的人放回自動位置">還原位置</button>
     <span class="sep"></span>
     <button class="btn" id="zout" aria-label="縮小">−</button>
     <button class="btn" id="zin" aria-label="放大">＋</button>
@@ -73,6 +73,7 @@ h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
     <span class="sep"></span>
     <button class="btn" id="restart">重新開始</button>
     <button class="btn" id="infoBtn">摘要與圖資訊</button>
+    <button class="btn" id="toEco" title="把同住家人帶到生態圖中間">帶入生態圖 →</button>
     <div class="menu" id="expMenu">
       <button class="btn pri" id="expBtn" aria-haspopup="true">匯出與檔案 ▾</button>
       <div class="menu-list" role="menu">
@@ -161,7 +162,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 
 <script>
 {
-const VERSIONS=[['20261215.V15','新增雙胞胎（人字形子女線）與外看（獨立人物，不畫家族連線）'],['20261210.V14','同住框只走橫直線並避開未同住的人（含名字區域）'],['20261210.V13','改回 V11 版面（頂部工具列、右側設定面板）'],['20261210.V12','左側工具列版（已停用）'],['20261210.V11','全新介面：深藍頂列、方格紙畫布、柿橘重點色、藍色同住框'],['20261210.V10','介面細節調整'],['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
+const VERSIONS=[['20261215.V16','「排列」改為「還原位置」（有拖曳過才能按）；新增「帶入生態圖」'],['20261215.V15','新增雙胞胎（人字形子女線）與外看（獨立人物，不畫家族連線）'],['20261210.V14','同住框只走橫直線並避開未同住的人（含名字區域）'],['20261210.V13','改回 V11 版面（頂部工具列、右側設定面板）'],['20261210.V12','左側工具列版（已停用）'],['20261210.V11','全新介面：深藍頂列、方格紙畫布、柿橘重點色、藍色同住框'],['20261210.V10','介面細節調整'],['20261210.V7','同住框改為圓潤外型，沒有尖角'],['20261210.V6','同住框會繞開沒有同住的人'],['20261210.V5','點人物即可設定婚姻狀態（離婚、分居、同居等）'],['20261210.V4','開啟時為空白（只有個案）；工具列新增「重新開始」'],['20261210.V3','完整版：關係線、收養／寄養、排行調整、摘要與圖資訊、匯出附標題與圖例'],['20261210.V2','加入「排列」按鈕'],['20261210.V1','測試版：自動排列、自動稱謂、同住、匯出']];
 const S=36,R=18,SLOT=100,GY=140,KEY='ltc-genogram-v2',OLDKEY='ltc-genogram-test-v1';
 const STATUS=['已婚','離婚','分居','同居','未婚','喪偶','不詳'];
 const RELS={親密:'#2f8f7f',非常親密:'#2f8f7f',疏離:'#8a8178',衝突:'#c0392b',親密但衝突:'#b05a1e',斷絕:'#444'};
@@ -201,7 +202,7 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function undo(){if(!hist.length)return;fut.push(JSON.stringify(st));st=JSON.parse(hist.pop());fix();update()}
 function redo(){if(!fut.length)return;hist.push(JSON.stringify(st));st=JSON.parse(fut.pop());fix();update()}
 function fix(){if(sel&&((sel.t==='p'&&!P(sel.id))||(sel.t==='u'&&!U(sel.id))||(sel.t==='r'&&!st.rels.find(r=>r.id===sel.id))))sel=null}
-function update(){render();renderPanel();persist();$('undo').disabled=!hist.length;$('redo').disabled=!fut.length;$('sampleTag').textContent=st.sample?'範例資料（虛構），按「重新開始」可從個案開始畫':''}
+function update(){render();renderPanel();persist();$('undo').disabled=!hist.length;$('redo').disabled=!fut.length;$('arrange').disabled=!st.people.some(p=>p.dx||p.dy);$('sampleTag').textContent=st.sample?'範例資料（虛構），按「重新開始」可從個案開始畫':''}
 
 /* ---------- kinship ---------- */
 function kin(){
@@ -447,7 +448,7 @@ function renderPanel(){
     <div class="sum" id="sumTxt">${esc(summary())}</div>
     <button class="btn w100" data-a="copysum" style="margin-top:8px">複製摘要</button>
     <div class="sec">使用方式</div>
-    <p class="sub">點任一人物：加家人、改設定、加關係線。點人物或婚姻線都能改婚姻狀態（離婚、分居、同居…）；點婚姻線可加這段關係的子女。點關係線：改類型或刪除。雙胞胎：點子女後用「＋雙胞胎兄弟／姊妹」，或在「雙胞胎（同一胎）」選擇手足。外看：點任一人按「＋外看」，在備註寫照顧誰。拖曳人物可微調，按「排列」回到自動排列。</p>
+    <p class="sub">點任一人物：加家人、改設定、加關係線。點人物或婚姻線都能改婚姻狀態（離婚、分居、同居…）；點婚姻線可加這段關係的子女。點關係線：改類型或刪除。按「帶入生態圖 →」會把勾選同住的人帶到生態圖中間。雙胞胎：點子女後用「＋雙胞胎兄弟／姊妹」，或在「雙胞胎（同一胎）」選擇手足。外看：點任一人按「＋外看」，在備註寫照顧誰。拖曳人物可微調，按「排列」回到自動排列。</p>
     <button class="btn w100" data-a="selcase">選取個案開始編輯</button>
     <div class="sec">版本紀錄</div>
     ${VERSIONS.map(([v,t])=>`<p class="sub" style="margin:0 0 6px"><b>${v}</b>　${t}</p>`).join('')}`;return}
@@ -579,8 +580,19 @@ stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingC
 $('undo').onclick=undo;$('redo').onclick=redo;$('fit').onclick=fit;
 $('zin').onclick=()=>zoom(1.2);$('zout').onclick=()=>zoom(1/1.2);
 $('infoBtn').onclick=()=>{sel=null;setHH(false);render();renderPanel()};
-$('arrange').onclick=()=>{if(!st.people.some(p=>p.dx||p.dy)){fit();toast('目前已是自動排列');return}
-  snap();st.people.forEach(p=>{p.dx=0;p.dy=0});update();fit();toast('已重新排列（可按「復原」還原拖曳位置）')};
+$('arrange').onclick=()=>{if(!st.people.some(p=>p.dx||p.dy))return;
+  snap();st.people.forEach(p=>{p.dx=0;p.dy=0});update();fit();toast('已還原自動位置（可按「復原」找回）')};
+$('toEco').onclick=()=>{const {pos,K}=L;const mem=new Set(st.house.filter(id=>P(id)));mem.add(st.caseId);
+  const people=[...mem].map(id=>{const p=P(id);return{x:pos[id].x,y:pos[id].y,sex:p.sex,label:label(id,K),isCase:id===st.caseId,dead:!!p.dead,dis:p.role==='disabled'}});
+  const lines=[];
+  st.unions.forEach(u=>{if(mem.has(u.a)&&mem.has(u.b)){const A=pos[u.a],B=pos[u.b],l=A.x<B.x?A:B,r=A.x<B.x?B:A;
+    lines.push(Math.abs(l.y-r.y)<2?[l.x+R,l.y,r.x-R,r.y]:[l.x+R,l.y,(l.x+r.x)/2,l.y,(l.x+r.x)/2,r.y,r.x-R,r.y])}});
+  st.kids.forEach(k=>{if(!mem.has(k.c))return;const u=U(k.u);if(!u)return;const ps=[u.a,u.b].filter(x=>x!=null&&mem.has(x));if(!ps.length)return;
+    const C=pos[k.c];let ax,ay;if(ps.length===2){ax=(pos[ps[0]].x+pos[ps[1]].x)/2;ay=Math.max(pos[ps[0]].y,pos[ps[1]].y)}else{ax=pos[ps[0]].x;ay=pos[ps[0]].y+R}
+    const my=C.y-GY*.5;lines.push([ax,ay,ax,my,C.x,my,C.x,C.y-R])});
+  const others=st.people.filter(p=>!mem.has(p.id)&&!p.dead).map(p=>({label:label(p.id,K),sex:p.sex}));
+  try{localStorage.setItem('ltc-eco-import',JSON.stringify({family:{people,lines},others,title:(st.title||'').replace(/家系圖/g,'生態圖'),drawer:st.drawer}))}catch(e){toast('無法帶入：瀏覽器儲存空間不可用');return}
+  location.href='../ecomap/?from=genogram'};
 function hhCount(){$('hhTxt').textContent=`同住模式：點人物加入／移除（已選 ${st.house.length} 人）`}
 function setHH(on){hhMode=on;$('hhBtn').classList.toggle('on',on);$('hhBar').classList.toggle('on',on);if(on){sel=null;renderPanel();hhCount()}render()}
 $('hhBtn').onclick=()=>setHH(!hhMode);$('hhDone').onclick=()=>setHH(false);

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生態圖小工具</title>
+<meta name="claude:search" content="給長照居家督導與日照使用的生態圖繪製工具。以個案或同住家庭為中心，加入居家服務、日照、醫院、社福、親友等資源，用粗線、細線、虛線、紅色鋸齒線、斷線表示關係強弱與壓力，箭頭表示資源流向。可由家系圖帶入同住家人，匯出 PNG、SVG 與文字摘要。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm working tool for home-care supervisors; clinical, quiet, precise.
+   IDEA: the same case-file worksheet as the genogram tool, now mapping the resources around the household.
+   PICTURE: the ecomap itself: one large centre circle with resources orbiting it.
+   COLOUR and TYPE: navy top bar, cool mist ground, graph-paper canvas, persimmon accent, blue household; Noto Sans TC.
+   LAYOUT: toolbar on top, canvas left, settings panel right (bottom sheet on phones) so nothing is ever clipped. */
+:root{color-scheme:light dark;--hdr:light-dark(#14213d,#0a1120);--bg:light-dark(#eef2f7,#0d1526);--paper:light-dark(#ffffff,#16213a);--ink:light-dark(#14213d,#e8eefb);--ln:light-dark(#14213d,#dfe7f7);--mut:light-dark(#5b6b86,#93a3c0);--acc:light-dark(#e4572e,#ff8a65);--hh:light-dark(#2f6fde,#6ea0ff);--line:light-dark(#d5deeb,#2a3a5c);--chip:light-dark(#e6edf6,#1e2b48);--grid:light-dark(#e7edf6,#1b2742);--danger:light-dark(#c62828,#ff8a80);--warn:light-dark(#c62828,#ff8a80);--amber:light-dark(#a15c00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+
+header{background:var(--hdr)!important;color:#fff;border-bottom:0!important}
+header .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+header .btn:hover{border-color:rgba(255,255,255,.55)}
+header .btn:disabled{opacity:.35}
+header .btn.on{background:#fff;color:var(--hdr);border-color:#fff}
+header .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+header h1 small,header #ver{color:rgba(255,255,255,.6)!important}
+header .menu-list{color:var(--ink)}
+header .sep{background:rgba(255,255,255,.18)!important}
+.wm{color:var(--hdr)!important}
+.wm::selection{color:#fff!important;background:rgba(255,255,255,.25)!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:relative;z-index:40;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px max(2vw,12px);border-bottom:1px solid var(--line);background:var(--bg)}
+h1{font-size:18px;margin:0;font-weight:700;white-space:nowrap}
+h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sep{width:1px;height:24px;background:var(--line);margin:0 2px}
+.btn{min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--paper);border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--mut)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.on{background:var(--acc);color:var(--paper);border-color:var(--acc)}
+.btn.pri{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.menu{position:relative}
+.menu-list{position:absolute;right:0;top:42px;z-index:20;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px;display:none;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.menu.open .menu-list{display:block}
+.menu-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:6px;cursor:pointer;min-height:40px}
+.menu-list button:hover{background:var(--chip)}
+.menu-list hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.wm{position:absolute;top:2px;right:6px;font-size:11px;line-height:1.2;color:var(--bg);user-select:text;-webkit-user-select:text;cursor:text;padding:1px 2px}
+:root{--cLtc:light-dark(#e3eefc,#1c2f52);--cMed:light-dark(#e2f4e6,#1d3a2a);--cSoc:light-dark(#efe6fa,#2e2547);--cFam:light-dark(#fdeedd,#47321c);--cOth:var(--paper);--red:light-dark(#c62828,#ff8a80)}
+</style>
+<header>
+  <h1>生態圖小工具<small id="ver"></small></h1>
+  <div class="tools">
+    <button class="btn" id="undo">復原</button>
+    <button class="btn" id="redo">重做</button>
+    <span class="sep"></span>
+    <button class="btn on" id="addBtn">＋資源</button>
+    <button class="btn" id="arrange" title="把拖曳過的資源放回自動位置">還原位置</button>
+    <span class="sep"></span>
+    <button class="btn" id="zout" aria-label="縮小">−</button>
+    <button class="btn" id="zin" aria-label="放大">＋</button>
+    <button class="btn" id="fit">全圖</button>
+    <span class="sep"></span>
+    <button class="btn" id="restart">重新開始</button>
+    <button class="btn" id="infoBtn">摘要與圖資訊</button>
+    <div class="menu" id="expMenu">
+      <button class="btn pri" id="expBtn" aria-haspopup="true">匯出與檔案 ▾</button>
+      <div class="menu-list" role="menu">
+        <button data-act="png">下載 PNG 圖片</button>
+        <button data-act="svg">下載 SVG 向量圖</button>
+        <button data-act="copy">複製文字摘要</button>
+        <hr>
+        <button data-act="json">儲存編輯檔（.json）</button>
+        <button data-act="open">開啟編輯檔…</button>
+        <hr>
+        <button data-act="sample">載入範例</button>
+      </div>
+    </div>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  </div>
+  <span class="wm">廖daddy 製</span>
+</header>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+#stage{position:relative;overflow:hidden;background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;touch-action:none;cursor:grab}
+#stage.panning{cursor:grabbing}
+#svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
+#hint{position:absolute;left:12px;top:10px;font-size:13px;color:var(--mut);pointer-events:none;background:color-mix(in srgb,var(--paper) 85%,transparent);padding:2px 8px;border-radius:6px}
+.legend{position:absolute;left:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);background:color-mix(in srgb,var(--paper) 88%,transparent);padding:4px 8px;border-radius:6px;max-width:calc(100% - 24px)}
+.sample{position:absolute;right:12px;top:10px;font-size:12px;color:var(--mut)}
+</style>
+<main>
+  <div id="stage">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="hint">按「＋資源」加入；點資源或線條修改；拖曳資源調整遠近</div>
+    <div class="legend">粗實線：支持強　細實線：有往來　虛線：往來少　紅色鋸齒：有壓力　兩斜線：已中斷　箭頭：資源流向</div>
+    <div class="sample" id="sampleTag"></div>
+  </div>
+
+<style>
+#panel{border-left:1px solid var(--line);background:var(--bg);overflow:auto;padding:16px 16px 28px}
+#panel h2{font-size:17px;margin:0 0 2px}
+#panel .sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.grid .btn{width:100%;min-height:40px}
+.sec{font-size:13px;font-weight:700;color:var(--mut);margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+.fld{display:block;margin-bottom:10px}
+.fld>span{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
+.fld input[type=text],.fld input[type=date],.fld select,.fld textarea{width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:16px}
+.fld textarea{min-height:64px;resize:vertical}
+.del{margin-top:18px;width:100%;color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
+.close{float:right;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mut);padding:4px 8px;min-height:36px}
+.sum{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.7}
+.w100{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.chip{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;cursor:pointer;font-size:14px;color:var(--ink)}
+.chip:hover{border-color:var(--mut)}
+.chip.ltc{background:var(--cLtc)}.chip.med{background:var(--cMed)}.chip.soc{background:var(--cSoc)}.chip.fam{background:var(--cFam)}
+.lnopt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.lnopt button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer;font-size:13px}
+.lnopt button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.lnopt svg{width:90px;height:16px;overflow:visible}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.seg button{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.inl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:8px}
+.inl input,.inl select{width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:16px}
+@media(max-width:760px){
+  main{grid-template-columns:1fr}
+  #panel{position:fixed;left:0;right:0;bottom:0;max-height:58vh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.15);z-index:30;transform:translateY(110%);transition:transform .2s}
+  #panel.show{transform:none}
+  .legend,#hint{display:none}
+  .sample{left:12px;right:auto}
+}
+</style>
+  <aside id="panel" aria-live="polite"></aside>
+</main>
+
+<style>
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw}
+#toast.on{opacity:1}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:70;padding:16px}
+#modal.on{display:flex}
+#modal .box{background:var(--paper);border-radius:14px;padding:20px;max-width:400px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25);max-height:86vh;overflow:auto}
+#modal p{margin:0 0 12px}
+#modal .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+#modal label{display:flex;align-items:center;gap:8px;min-height:38px;cursor:pointer}
+#modal label input{width:18px;height:18px;accent-color:var(--acc)}
+</style>
+<div id="toast" role="status"></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box"><div id="mBody"></div><div class="row" id="mBtns"></div></div></div>
+
+<script>
+const VERSIONS=[['20261215.V1','第一版：以個案或同住家庭為中心、五種關係線、資源流向、分類底色、線旁註記、可由家系圖帶入']];
+const KEY='ltc-ecomap-v1',IMPORT_KEY='ltc-eco-import';
+const LINES=[['strong','支持強','粗實線'],['normal','有往來','細實線'],['weak','往來少','虛線'],['stress','有壓力','紅色鋸齒'],['cut','已中斷','兩斜線']];
+const LN=Object.fromEntries(LINES.map(l=>[l[0],l[1]]));
+const DIRS=[['none','不標方向'],['in','資源給個案'],['out','個案付出'],['both','互相']];
+const DN=Object.fromEntries(DIRS);
+const CATS={ltc:'長照服務',med:'醫療',soc:'社福／社區',fam:'家人／非正式支持',oth:'其他'};
+const PRESET={ltc:['A個管','居家服務','日照中心','專業服務','交通接送','喘息服務','輔具','送餐'],med:['醫院','診所','居家醫療','居家護理'],soc:['社福中心','家照據點','關懷據點','巷弄長照站','里長','宗教團體','慈善團體'],fam:['親友','鄰居','朋友']};
+const SCREEN={ln:'var(--ln)',paper:'var(--paper)',ink:'var(--ink)',mut:'var(--mut)',acc:'var(--acc)',red:'var(--red)',cat:{ltc:'var(--cLtc)',med:'var(--cMed)',soc:'var(--cSoc)',fam:'var(--cFam)',oth:'var(--paper)'}};
+const PRINT={ln:'#14213d',paper:'#fff',ink:'#14213d',mut:'#5b6b86',acc:'#e4572e',red:'#c62828',cat:{ltc:'#e3eefc',med:'#e2f4e6',soc:'#efe6fa',fam:'#fdeedd',oth:'#fff'}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const tw=(s,fs)=>[...String(s)].reduce((w,ch)=>w+(/[\x00-\xff]/.test(ch)?fs*.58:fs),0);
+const svg=$('svg'),stage=$('stage'),panel=$('panel');
+let st,hist=[],fut=[],sel=null,view={k:1,tx:0,ty:0},G=null,DL=null;
+
+/* ---------- data ---------- */
+function blank(){return{v:1,title:'',drawer:'',date:today(),next:1,center:{mode:'case',name:'個案',sub:''},res:[]}}
+function sample(){const s=blank();Object.assign(s.center,{sub:'82歲・中風後行動不便'});
+  const R=(name,cat,line,dir,tag='',note='')=>s.res.push({id:s.next++,name,cat,line,dir,tag,note});
+  R('居家服務','ltc','strong','in','每週3次');R('日照中心','ltc','normal','in','週一至五');R('A個管','ltc','normal','both','每月電訪');
+  R('○○醫院','med','stress','in','回診交通不便','每月回診，需家屬請假陪同');R('居家護理','med','weak','in','管路照護');
+  R('里長','soc','weak','none');R('案女（住台北）','fam','strong','in','每月返家','負擔部分費用');R('案子','fam','cut','none','','已多年未聯絡');R('鄰居','fam','normal','both');
+  s.sample=true;return s}
+function migrate(o){const b=blank();o={...b,...o,v:1};o.center={...b.center,...(o.center||{})};o.res=(o.res||[]).map(r=>({cat:'oth',line:'normal',dir:'none',tag:'',note:'',...r}));if(!o.date)o.date=today();
+  o.next=Math.max(o.next||1,...o.res.map(r=>r.id+1),1);return o}
+const RS=id=>st.res.find(r=>r.id===id);
+
+/* ---------- history ---------- */
+function snap(){hist.push(JSON.stringify(st));if(hist.length>100)hist.shift();fut=[];if(st.sample)delete st.sample}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function undo(){if(!hist.length)return;fut.push(JSON.stringify(st));st=JSON.parse(hist.pop());fix();update()}
+function redo(){if(!fut.length)return;hist.push(JSON.stringify(st));st=JSON.parse(fut.pop());fix();update()}
+function fix(){if(sel&&sel.t==='r'&&!RS(sel.id))sel=null}
+function update(){render();renderPanel();persist();$('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
+  $('arrange').disabled=!st.res.some(r=>r.ax!=null);$('sampleTag').textContent=st.sample?'範例資料（虛構），按「重新開始」可從空白開始':''}
+
+/* ---------- geometry ---------- */
+const MS=.6; // mini family scale
+function famBox(){const f=st.center.fam;if(!f||!f.people.length)return null;
+  const xs=f.people.map(p=>p.x),ys=f.people.map(p=>p.y);return{cx:(Math.min(...xs)+Math.max(...xs))/2,cy:(Math.min(...ys)+Math.max(...ys))/2,w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)}}
+function geom(){
+  let Rc=60;const fb=st.center.mode==='family'?famBox():null;
+  if(fb){const hw=fb.w*MS/2+40,hh=fb.h*MS/2+48;Rc=Math.max(86,Math.hypot(hw,hh)+6)}
+  const n=st.res.length,pos={},ell={};
+  const RR=Rc+150+(n>10?(n-10)*8:0);
+  st.res.forEach((r,i)=>{const a=-Math.PI/2+i*2*Math.PI/Math.max(n,1);
+    pos[r.id]=r.ax!=null?{x:r.ax,y:r.ay}:{x:Math.round(Math.cos(a)*RR),y:Math.round(Math.sin(a)*RR)};
+    ell[r.id]={rx:Math.max(40,tw(r.name||'（未命名）',14)/2+18),ry:24}});
+  return{Rc,fb,pos,ell}}
+
+/* ---------- drawing ---------- */
+function edge(r,c,P,e,Rc){
+  const d=Math.hypot(P.x,P.y);if(d<Rc+e.ry+8)return'';
+  const ux=P.x/d,uy=P.y/d;const er=1/Math.sqrt((ux/e.rx)**2+(uy/e.ry)**2);
+  const a={x:ux*(Rc+3),y:uy*(Rc+3)},b={x:P.x-ux*(er+3),y:P.y-uy*(er+3)};
+  const L=Math.hypot(b.x-a.x,b.y-a.y),nx=-uy,ny=ux;
+  const col=r.line==='stress'?c.red:c.ln,w=r.line==='strong'?4:1.6;
+  let o='';const seg=`M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  if(r.line==='stress'){const n=Math.max(8,Math.round(L/9));let p='';for(let i=0;i<=n;i++){const t=i/n,off=i===0||i===n?0:(i%2?5:-5);p+=(i?'L':'M')+(a.x+(b.x-a.x)*t+nx*off).toFixed(1)+' '+(a.y+(b.y-a.y)*t+ny*off).toFixed(1)}
+    o+=`<path d="${p}" fill="none" style="stroke:${col}" stroke-width="1.8" stroke-linejoin="round"/>`}
+  else o+=`<path d="${seg}" fill="none" style="stroke:${col}" stroke-width="${w}" ${r.line==='weak'?'stroke-dasharray="7 6"':''}/>`;
+  const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  if(r.line==='cut'){[-5,5].forEach(s=>{const cx=m.x+ux*s,cy=m.y+uy*s;o+=`<path d="M${(cx-nx*10+ux*4).toFixed(1)} ${(cy-ny*10+uy*4).toFixed(1)}L${(cx+nx*10-ux*4).toFixed(1)} ${(cy+ny*10-uy*4).toFixed(1)}" style="stroke:${col}" stroke-width="1.8"/>`})}
+  const hs=r.line==='strong'?13:10;
+  const head=(T,dx,dy)=>`<path d="M${T.x.toFixed(1)} ${T.y.toFixed(1)}L${(T.x-dx*hs+dy*hs*.55).toFixed(1)} ${(T.y-dy*hs-dx*hs*.55).toFixed(1)}L${(T.x-dx*hs-dy*hs*.55).toFixed(1)} ${(T.y-dy*hs+dx*hs*.55).toFixed(1)}Z" style="fill:${col}"/>`;
+  if(r.dir==='in'||r.dir==='both')o+=head(a,-ux,-uy);
+  if(r.dir==='out'||r.dir==='both')o+=head(b,ux,uy);
+  if(r.tag){let sx=nx,sy=ny;if(sy>0||(Math.abs(sy)<.2&&sx<0)){sx=-sx;sy=-sy}
+    const anc=sx>.35?'start':sx<-.35?'end':'middle';const tx=m.x+sx*10,ty=m.y+sy*12;
+    const t=r.tag.length>14?r.tag.slice(0,14)+'…':r.tag;
+    o+=`<text x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" text-anchor="${anc}" font-size="12" style="fill:${r.line==='stress'?c.red:c.mut};stroke:${c.paper};paint-order:stroke" stroke-width="4" stroke-linejoin="round">${esc(t)}</text>`}
+  return{svg:o,hit:seg}}
+function drawCenter(c,forExport){const{Rc,fb}=G;let o='';
+  const isSel=!forExport&&sel&&sel.t==='c';
+  if(isSel)o+=`<circle cx="0" cy="0" r="${Rc+6}" fill="none" style="stroke:${c.acc}" stroke-width="3"/>`;
+  o+=`<circle cx="0" cy="0" r="${Rc}" style="fill:${c.paper};stroke:${c.ln}" stroke-width="2.4"/>`;
+  if(fb){const f=st.center.fam,X=x=>(x-fb.cx)*MS,Y=y=>(y-fb.cy)*MS-8,r=12;
+    f.lines.forEach(l=>{let d='';for(let i=0;i<l.length;i+=2)d+=(i?'L':'M')+X(l[i]).toFixed(1)+' '+Y(l[i+1]).toFixed(1);o+=`<path d="${d}" fill="none" style="stroke:${c.ln}" stroke-width="1.3"/>`});
+    f.people.forEach(p=>{const x=X(p.x),y=Y(p.y),m=p.sex==='m';
+      const sh=a=>m?`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" ${a}/>`:`<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`;
+      o+=sh(`style="fill:${c.paper};stroke:${c.ln}" stroke-width="${p.isCase?2:1.3}"`);
+      if(p.isCase)o+=sh(`fill="url(#eht)"`)+sh(`fill="none" style="stroke:${c.ln}" stroke-width="2"`);
+      else if(p.dis)o+=(m?`<rect x="${x-r}" y="${y-r}" width="${r}" height="${2*r}" fill="url(#eht)"/>`:`<path d="M${x} ${y-r}A${r} ${r} 0 0 0 ${x} ${y+r}Z" fill="url(#eht)"/>`);
+      if(p.dead)o+=`<path d="M${x-9} ${y-9}L${x+9} ${y+9}M${x+9} ${y-9}L${x-9} ${y+9}" style="stroke:${c.ln}" stroke-width="1.5"/>`;
+      o+=`<text x="${x}" y="${y+r+13}" text-anchor="middle" font-size="11" font-weight="${p.isCase?700:500}" style="fill:${c.ink}">${esc(p.label)}</text>`});
+    o+=`<text x="0" y="${Rc-12}" text-anchor="middle" font-size="11" style="fill:${c.mut}">同住家庭</text>`}
+  else{o+=`<text x="0" y="${st.center.sub?-2:6}" text-anchor="middle" font-size="18" font-weight="700" style="fill:${c.ink}">${esc(st.center.name||'個案')}</text>`;
+    if(st.center.sub){const t=st.center.sub.length>9?st.center.sub.slice(0,9)+'…':st.center.sub;o+=`<text x="0" y="18" text-anchor="middle" font-size="12" style="fill:${c.mut}">${esc(t)}</text>`}}
+  if(!forExport)o+=`<circle cx="0" cy="0" r="${Rc}" fill="transparent" data-c="1" style="cursor:pointer"/>`;
+  return o}
+function build(c,forExport){G=geom();const{pos,ell,Rc}=G;
+  let o=`<defs><pattern id="eht" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:${c.ln}" stroke-width="1.4"/></pattern></defs>`;
+  st.res.forEach(r=>{const g=edge(r,c,pos[r.id],ell[r.id],Rc);if(!g)return;
+    if(!forExport&&sel&&sel.t==='r'&&sel.id===r.id)o+=`<path d="${g.hit}" fill="none" style="stroke:${c.acc}" stroke-width="10" opacity=".3"/>`;
+    o+=g.svg;if(!forExport)o+=`<path d="${g.hit}" fill="none" stroke="transparent" stroke-width="18" data-r="${r.id}" style="cursor:pointer"/>`});
+  o+=drawCenter(c,forExport);
+  st.res.forEach(r=>{const P=pos[r.id],e=ell[r.id];let g='';
+    if(!forExport&&sel&&sel.t==='r'&&sel.id===r.id)g+=`<ellipse cx="${P.x}" cy="${P.y}" rx="${e.rx+6}" ry="${e.ry+6}" fill="none" style="stroke:${c.acc}" stroke-width="3"/>`;
+    g+=`<ellipse cx="${P.x}" cy="${P.y}" rx="${e.rx}" ry="${e.ry}" style="fill:${c.cat[r.cat]||c.paper};stroke:${r.line==='stress'?c.red:c.ln}" stroke-width="1.4"/>`;
+    g+=`<text x="${P.x}" y="${P.y+5}" text-anchor="middle" font-size="14" font-weight="500" style="fill:${c.ink}">${esc(r.name||'（未命名）')}</text>`;
+    o+=`<g data-r="${r.id}" style="cursor:pointer">${g}</g>`});
+  return o}
+function bbox(){if(!G)G=geom();const{Rc,pos,ell}=G;let x0=-Rc,y0=-Rc,x1=Rc,y1=Rc;
+  st.res.forEach(r=>{const P=pos[r.id],e=ell[r.id];x0=Math.min(x0,P.x-e.rx);x1=Math.max(x1,P.x+e.rx);y0=Math.min(y0,P.y-e.ry);y1=Math.max(y1,P.y+e.ry)});
+  return{x:x0-20,y:y0-20,w:x1-x0+40,h:y1-y0+40}}
+function render(){svg.innerHTML=`<g id="vp" transform="translate(${view.tx} ${view.ty}) scale(${view.k})">${build(SCREEN,false)}</g>`}
+function applyView(){const g=$('vp');if(g)g.setAttribute('transform',`translate(${view.tx} ${view.ty}) scale(${view.k})`)}
+function fit(){const b=bbox(),W=stage.clientWidth,H=stage.clientHeight,pad=30;if(!W||!H)return;
+  const k=Math.min(1.3,Math.max(.25,Math.min((W-pad*2)/b.w,(H-pad*2)/b.h)));view.k=k;view.tx=W/2-(b.x+b.w/2)*k;view.ty=H/2-(b.y+b.h/2)*k;applyView()}
+function zoom(f,cx=stage.clientWidth/2,cy=stage.clientHeight/2){const k=Math.min(3,Math.max(.2,view.k*f));view.tx=cx-(cx-view.tx)*k/view.k;view.ty=cy-(cy-view.ty)*k/view.k;view.k=k;applyView()}
+
+/* ---------- summary ---------- */
+function summary(){const L=[];const c=st.center;
+  if(c.mode==='family'&&c.fam){const ps=c.fam.people;L.push(`中心（同住家庭）：${ps.map(p=>p.label+(p.dead?'（歿）':'')).join('、')}，共${ps.length}人。`)}
+  else L.push(`中心：${c.name||'個案'}${c.sub?'（'+c.sub+'）':''}。`);
+  if(!st.res.length){L.push('外部資源：尚未加入。');return L.join('\n')}
+  const desc=r=>`${r.name||'（未命名）'}（${LN[r.line]}${r.dir!=='none'?'，'+DN[r.dir]:''}${r.tag?'，'+r.tag:''}${r.note?'；'+r.note:''}）`;
+  Object.keys(CATS).forEach(k=>{const rs=st.res.filter(r=>r.cat===k);if(rs.length)L.push(`${CATS[k]}：${rs.map(desc).join('、')}。`)});
+  const st2=st.res.filter(r=>r.line==='strong'),ss=st.res.filter(r=>r.line==='stress'),cu=st.res.filter(r=>r.line==='cut');
+  if(st2.length)L.push(`主要支持：${st2.map(r=>r.name).join('、')}。`);
+  if(ss.length||cu.length)L.push(`需留意：${[ss.length&&'有壓力—'+ss.map(r=>r.name).join('、'),cu.length&&'已中斷—'+cu.map(r=>r.name).join('、')].filter(Boolean).join('；')}。`);
+  return L.join('\n')}
+
+/* ---------- panel ---------- */
+const lineSample=(k,col='currentColor')=>{const y=8;if(k==='stress'){let d='';for(let i=0;i<=10;i++)d+=(i?'L':'M')+(i*9)+' '+(i===0||i===10?y:(i%2?y-4:y+4));return`<svg viewBox="0 0 90 16"><path d="${d}" fill="none" stroke="var(--red)" stroke-width="1.6"/></svg>`}
+  return`<svg viewBox="0 0 90 16"><path d="M0 ${y}H90" stroke="${col}" stroke-width="${k==='strong'?4:1.6}" ${k==='weak'?'stroke-dasharray="7 6"':''}/>${k==='cut'?`<path d="M39 15L45 1M47 15L53 1" stroke="${col}" stroke-width="1.6"/>`:''}</svg>`};
+function renderPanel(){panel.classList.toggle('show',!!sel);
+  if(!sel){panel.innerHTML=`<h2>摘要與圖資訊</h2><p class="sub">這些資訊會印在匯出的圖上方；資料只存在這台裝置的瀏覽器</p>
+    <label class="fld"><span>圖名／個案代號（也用在檔名）</span><input type="text" data-g="title" value="${esc(st.title)}" placeholder="例如：A123 王○○ 生態圖"></label>
+    <div class="grid"><label class="fld"><span>繪製日期</span><input type="date" data-g="date" value="${esc(st.date)}"></label><label class="fld"><span>繪製者</span><input type="text" data-g="drawer" value="${esc(st.drawer)}"></label></div>
+    <div class="sec">生態圖文字摘要</div>
+    <div class="sum">${esc(summary())}</div>
+    <button class="btn w100" data-a="copysum" style="margin-top:8px">複製摘要</button>
+    <div class="sec">使用方式</div>
+    <p class="sub">按「＋資源」從清單挑選或自行輸入名稱。點資源或線條可改關係線、方向、線旁註記與備註。點中間的圓可設定個案名稱。拖曳資源可調整遠近，越重要可以拖得越近；按「還原位置」回到自動排列。從家系圖按「帶入生態圖」，中間會換成同住家庭。</p>
+    <div class="sec">版本紀錄</div>
+    ${VERSIONS.map(([v,t])=>`<p class="sub" style="margin:0 0 6px"><b>${v}</b>　${t}</p>`).join('')}`;return}
+  if(sel.t==='add'){panel.innerHTML=`<button class="close" data-a="close" aria-label="關閉">×</button><h2>新增資源</h2><p class="sub">點一下就加入；加入後可再修改名稱與關係</p>
+    ${Object.keys(PRESET).map(k=>`<div class="sec">${CATS[k]}</div><div class="chips">${PRESET[k].map(n=>`<button class="chip ${k}" data-a="pre" data-cat="${k}" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`).join('')}
+    <div class="sec">自訂名稱</div>
+    <div class="inl"><input type="text" id="cusName" placeholder="例如：○○教會、案孫"><select id="cusCat" aria-label="類別">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k==='oth'?'selected':''}>${v}</option>`).join('')}</select></div>
+    <button class="btn w100" data-a="cus">加入</button>`;return}
+  if(sel.t==='c'){const c=st.center;
+    panel.innerHTML=`<button class="close" data-a="close" aria-label="關閉">×</button><h2>中心</h2><p class="sub">${c.mode==='family'?'同住家庭（由家系圖帶入）':'以個案為中心'}</p>
+    ${c.mode==='family'?`<p class="sub">中間圈內是家系圖中勾選「同住」的人。家系圖有修改時，回家系圖再按一次「帶入生態圖」即可更新。</p><button class="btn w100" data-a="tocase">改為只以個案為中心</button>`:
+    `<label class="fld"><span>中心名稱</span><input type="text" data-cf="name" value="${esc(c.name)}" placeholder="個案"></label>
+    <label class="fld"><span>簡短說明（圖上顯示前 9 字，例如年齡、狀況）</span><input type="text" data-cf="sub" value="${esc(c.sub)}"></label>
+    ${c.fam?`<button class="btn w100" data-a="tofam">改回同住家庭</button>`:''}`}`;return}
+  const r=RS(sel.id);
+  panel.innerHTML=`<button class="close" data-a="close" aria-label="關閉">×</button><h2>${esc(r.name||'（未命名）')}</h2><p class="sub">${CATS[r.cat]}・${LN[r.line]}${r.dir!=='none'?'・'+DN[r.dir]:''}</p>
+    <label class="fld"><span>名稱</span><input type="text" data-f="name" value="${esc(r.name)}"></label>
+    <label class="fld"><span>類別（底色）</span><select data-s="cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${r.cat===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    <div class="sec">關係線</div>
+    <div class="lnopt">${LINES.map(([k,n])=>`<button data-a="ln" data-v="${k}" class="${r.line===k?'on':''}">${lineSample(k)}<span>${n}</span></button>`).join('')}</div>
+    <div class="sec">資源流向（箭頭）</div>
+    <div class="seg">${DIRS.map(([k,n])=>`<button data-a="dir" data-v="${k}" class="${r.dir===k?'on':''}">${n}</button>`).join('')}</div>
+    <label class="fld"><span>線旁短註記（圖上顯示前 14 字，例如：每週3次）</span><input type="text" data-f="tag" value="${esc(r.tag)}"></label>
+    <label class="fld"><span>備註（不顯示在圖上，會寫進文字摘要）</span><textarea data-f="note">${esc(r.note)}</textarea></label>
+    ${r.ax!=null?`<button class="btn w100" data-a="repos">還原自動位置</button>`:''}
+    <button class="btn del" data-a="del">刪除此資源</button>`}
+function addRes(name,cat){snap();const r={id:st.next++,name,cat,line:'normal',dir:'none',tag:'',note:''};st.res.push(r);sel={t:'r',id:r.id};update();fit();toast('已加入「'+name+'」，可設定關係線')}
+panel.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='close'){sel=null;update();return}
+  if(a==='copysum'){copyText(summary());return}
+  if(a==='pre'){addRes(b.dataset.n,b.dataset.cat);return}
+  if(a==='cus'){const n=$('cusName').value.trim();if(!n){toast('請先輸入名稱');$('cusName').focus();return}addRes(n,$('cusCat').value);return}
+  if(a==='tocase'){snap();st.center.mode='case';update();fit();return}
+  if(a==='tofam'){snap();st.center.mode='family';update();fit();return}
+  if(sel&&sel.t==='r'){const r=RS(sel.id);
+    if(a==='del'){if(!await ask(`刪除「${r.name||'未命名'}」？`,'刪除'))return;snap();st.res=st.res.filter(x=>x!==r);sel=null;update();return}
+    snap();if(a==='ln')r.line=b.dataset.v;if(a==='dir')r.dir=b.dataset.v;if(a==='repos'){delete r.ax;delete r.ay}update()}});
+panel.addEventListener('focusin',e=>{if(e.target.dataset.f||e.target.dataset.g||e.target.dataset.cf)snap()});
+panel.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.g){st[t.dataset.g]=t.value;persist();return}
+  if(t.dataset.cf){st.center[t.dataset.cf]=t.value;render();persist();return}
+  if(t.dataset.f){RS(sel.id)[t.dataset.f]=t.value;render();persist();if(t.dataset.f==='name'){const h=panel.querySelector('h2');if(h)h.textContent=t.value||'（未命名）'}}});
+panel.addEventListener('change',e=>{const t=e.target;if(t.dataset.s){snap();RS(sel.id)[t.dataset.s]=t.value;update()}});
+panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cusName'){e.preventDefault();panel.querySelector('[data-a=cus]').click()}});
+
+/* ---------- canvas interaction ---------- */
+let drag=null;const pts=new Map();
+stage.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});stage.setPointerCapture(e.pointerId);
+  if(pts.size===2){const [a,b]=[...pts.values()];drag={pinch:Math.hypot(a.x-b.x,a.y-b.y)};return}
+  const rg=e.target.closest('[data-r]'),cg=e.target.closest('[data-c]');
+  drag={x:e.clientX,y:e.clientY,tx:view.tx,ty:view.ty,r:rg?+rg.dataset.r:null,c:!!cg,node:rg&&rg.tagName==='g',moved:false}});
+stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!drag)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(drag.pinch!=null&&pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const rc=stage.getBoundingClientRect();zoom(d/drag.pinch,(a.x+b.x)/2-rc.left,(a.y+b.y)/2-rc.top);drag.pinch=d;return}
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<5)return;
+  if(!drag.moved){drag.moved=true;if(drag.node){snap();const P=G.pos[drag.r];drag.base={x:P.x,y:P.y}}else stage.classList.add('panning')}
+  if(drag.node){const r=RS(drag.r);r.ax=Math.round(drag.base.x+dx/view.k);r.ay=Math.round(drag.base.y+dy/view.k);render()}
+  else{view.tx=drag.tx+dx;view.ty=drag.ty+dy;applyView()}});
+const end=e=>{pts.delete(e.pointerId);stage.classList.remove('panning');if(!drag)return;
+  if(drag.pinch!=null){if(!pts.size)drag=null;return}
+  const d=drag;drag=null;
+  if(d.moved){if(d.node)update();return}
+  sel=d.r!=null?{t:'r',id:d.r}:d.c?{t:'c'}:null;render();renderPanel()};
+stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+stage.addEventListener('wheel',e=>{e.preventDefault();const rc=stage.getBoundingClientRect();zoom(e.deltaY<0?1.1:1/1.1,e.clientX-rc.left,e.clientY-rc.top)},{passive:false});
+
+/* ---------- toolbar ---------- */
+$('undo').onclick=undo;$('redo').onclick=redo;$('fit').onclick=fit;
+$('zin').onclick=()=>zoom(1.2);$('zout').onclick=()=>zoom(1/1.2);
+$('addBtn').onclick=()=>{sel={t:'add'};render();renderPanel()};
+$('infoBtn').onclick=()=>{sel=null;render();renderPanel()};
+$('arrange').onclick=()=>{if(!st.res.some(r=>r.ax!=null))return;snap();st.res.forEach(r=>{delete r.ax;delete r.ay});update();fit();toast('已還原自動位置（可按「復原」找回）')};
+const menu=$('expMenu');$('expBtn').onclick=e=>{e.stopPropagation();menu.classList.toggle('open')};
+document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select')||$('modal').classList.contains('on'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+  if((e.key==='Delete'||e.key==='Backspace')&&sel&&sel.t==='r'){e.preventDefault();panel.querySelector('[data-a=del]').click()}
+  if(e.key==='Escape'){sel=null;render();renderPanel();menu.classList.remove('open')}});
+
+/* ---------- export ---------- */
+const ymd=()=>(st.date||today()).replace(/-/g,'');
+const fname=ext=>((st.title||'生態圖').replace(/[\\/:*?"<>|#&'()]/g,'').trim()||'生態圖')+'_'+ymd()+'.'+ext;
+function exportSVG(){const inner=build(PRINT,true),b=bbox(),top=40,W=Math.max(b.w,520),x0=b.x-(W-b.w)/2;
+  const used=LINES.filter(l=>st.res.some(r=>r.line===l[0]));const cats=Object.keys(CATS).filter(k=>k!=='oth'&&st.res.some(r=>r.cat===k));
+  let lg='',x=x0+16,y=b.y+b.h+14,rows=1;const wrap=w=>{if(x+w>x0+W-12&&x>x0+16){x=x0+16;y+=22;rows++}};
+  used.forEach(([k,n])=>{wrap(46+tw(n,11));const s=lineSample(k,'#14213d').replace('<svg viewBox="0 0 90 16">',`<svg x="${x}" y="${y-8}" width="40" height="16" viewBox="0 0 90 16" overflow="visible">`).replace(/var\(--red\)/g,'#c62828');
+    lg+=s+`<text x="${x+46}" y="${y+4}" font-size="11" fill="#555">${n}</text>`;x+=46+tw(n,11)+18});
+  if(st.res.some(r=>r.dir!=='none')){wrap(tw('箭頭：資源流向',11));lg+=`<text x="${x}" y="${y+4}" font-size="11" fill="#555">箭頭：資源流向</text>`}
+  let foot=used.length||st.res.some(r=>r.dir!=='none')?4+22*rows:0;
+  if(cats.length){let x2=x0+16,y2=b.y+b.h+14+foot;cats.forEach(k=>{if(x2+24+tw(CATS[k],11)>x0+W-12&&x2>x0+16){x2=x0+16;y2+=22;foot+=22}lg+=`<rect x="${x2}" y="${y2-7}" width="18" height="12" rx="3" fill="${PRINT.cat[k]}" stroke="#14213d" stroke-width=".6"/><text x="${x2+24}" y="${y2+4}" font-size="11" fill="#555">${CATS[k]}</text>`;x2+=24+tw(CATS[k],11)+18});foot+=22}
+  const H=b.h+top+foot+16;
+  const meta=[st.date&&'繪製日期：'+st.date,st.drawer&&'繪製者：'+st.drawer].filter(Boolean).join('　');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="${x0} ${b.y-top} ${W} ${H}" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif"><rect x="${x0}" y="${b.y-top}" width="${W}" height="${H}" fill="#fff"/><text x="${x0+16}" y="${b.y-top+26}" font-size="17" font-weight="700" fill="#222">${esc(st.title||'生態圖')}</text><text x="${x0+W-16}" y="${b.y-top+26}" font-size="11" fill="#666" text-anchor="end">${esc(meta)}</text>${inner}${lg}</svg>`}
+async function saveFile(name,data){
+  if(DL){try{await DL.save({filename:name,data});toast('已下載 '+name)}catch(e){toast(e&&e.code==='declined'?'已取消下載':'下載失敗：'+(e&&(e.message||e.code)||'未知原因'))}return}
+  if(window.claude){toast('這個檢視無法下載檔案；請在 claude.ai 開啟此頁再試');return}
+  const blob=data instanceof Blob?data:new Blob([data]);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('已下載 '+name)}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('已複製')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'已複製':'無法自動複製，請手動選取摘要文字')}}
+async function toPNG(){const s=exportSVG();const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml;charset=utf-8'}));
+  await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});const sc=2,cv=document.createElement('canvas');cv.width=img.width*sc;cv.height=img.height*sc;
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+  return new Promise(r=>cv.toBlob(r,'image/png'))}
+menu.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;menu.classList.remove('open');const a=b.dataset.act;
+  if(a==='svg')saveFile(fname('svg'),exportSVG());
+  if(a==='png'){try{saveFile(fname('png'),await toPNG())}catch(err){toast('PNG 產生失敗，請改用 SVG')}}
+  if(a==='copy')copyText(summary());
+  if(a==='json'){const o={...st};delete o.sample;saveFile(fname('json'),JSON.stringify(o,null,1))}
+  if(a==='open')$('fileIn').click();
+  if(a==='sample'&&await ask('載入範例會取代目前的圖（可按「復原」找回），繼續？','載入')){snap();st=sample();sel=null;update();fit()}});
+$('restart').onclick=async()=>{if(!await ask('重新開始會清除目前的圖，只留下中間的個案。（按「復原」可以找回）','重新開始'))return;snap();st={...blank(),drawer:st.drawer};sel=null;update();fit();toast('已重新開始：按「＋資源」加入')};
+$('fileIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!o.center||!Array.isArray(o.res))throw 0;
+    if(!await ask(`開啟「${f.name}」會取代目前的圖（可按「復原」找回），繼續？`,'開啟'))return;
+    snap();st=migrate(o);delete st.sample;sel=null;update();fit();toast('已開啟 '+f.name)}
+  catch(err){toast('無法讀取：這不是生態圖的編輯檔')}});
+
+/* ---------- helpers ---------- */
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function dialog(html,btns){return new Promise(r=>{$('mBody').innerHTML=html;$('mBtns').innerHTML=btns.map((t,i)=>`<button class="btn ${i===btns.length-1?'pri':''}" data-i="${i}">${esc(t)}</button>`).join('');
+  $('modal').classList.add('on');$('mBtns').lastChild.focus();$('mBtns').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const v=+b.dataset.i;const box=[...$('mBody').querySelectorAll('input[type=checkbox]')].map(x=>x.checked);$('modal').classList.remove('on');$('mBtns').onclick=null;r({i:v,box})}})}
+async function ask(msg,ok){return (await dialog(`<p>${esc(msg)}</p>`,['取消',ok||'確定'])).i===1}
+
+/* ---------- import from genogram ---------- */
+async function importFromGenogram(){let d;try{d=JSON.parse(localStorage.getItem(IMPORT_KEY)||'null')}catch(e){d=null}
+  history.replaceState(null,'',location.pathname);if(!d||!d.family||!d.family.people.length)return;localStorage.removeItem(IMPORT_KEY);
+  const has=st.res.length||st.center.fam;let keep=false;
+  if(has){const c=await dialog('<p>目前已經有一張生態圖。要怎麼處理家系圖帶入的同住家庭？</p>',['整張重畫','只更新中間家庭（保留資源）']);keep=c.i===1}
+  snap();if(!keep)st={...blank(),drawer:st.drawer};
+  st.center.fam=d.family;st.center.mode='family';
+  if(!st.title&&d.title)st.title=d.title;if(!st.drawer&&d.drawer)st.drawer=d.drawer;
+  const others=(d.others||[]).filter(o=>!st.res.some(r=>r.name===o.label));
+  if(others.length){const c=await dialog(`<p>以下家人沒有同住。要放到外圈當作資源嗎？（勾選的會加入）</p>${others.map(o=>`<label><input type="checkbox">${esc(o.label)}</label>`).join('')}`,['略過','加入外圈']);
+    if(c.i===1)others.forEach((o,i)=>{if(c.box[i])st.res.push({id:st.next++,name:o.label,cat:'fam',line:'normal',dir:'none',tag:'',note:''})})}
+  sel=null;update();fit();toast('已帶入同住家庭（'+d.family.people.length+' 人）')}
+
+/* ---------- start ---------- */
+try{const s=localStorage.getItem(KEY);st=s?migrate(JSON.parse(s)):null}catch(e){st=null}
+if(!st)st=blank();
+$('ver').textContent=VERSIONS[0][0];
+update();requestAnimationFrame(fit);
+if(new URLSearchParams(location.search).get('from')==='genogram')importFromGenogram();
+const ro=new ResizeObserver(()=>{if(!drag)applyView()});ro.observe(stage);
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+</script>
+</body>
+</html>
