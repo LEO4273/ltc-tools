@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>長照費用試算（居家＋日照）測試版</title>
-<meta name="claude:search" content="長照費用試算的測試版，把居家服務 BA 碼和日照 BB／BD 碼合在同一頁。先選居家、日照或兩者混合，只打開對應的填寫區塊，兩邊共用同一個每月額度；可勾選聘僱外籍看護與喘息／短照，算出部分負擔、超額自費與每月應繳合計，並複製給家屬的費用說明。">
+<title>長照費用試算（居家＋日照）</title>
+<meta name="claude:search" content="長照費用試算工具，把居家服務 BA 碼和日照 BB／BD 碼合在同一頁。先選居家、日照或兩者混合，只打開對應的填寫區塊，兩邊共用同一個每月額度；可勾選聘僱外籍看護與喘息／短照，算出部分負擔、超額自費與每月應繳合計，並複製給家屬的費用說明。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -53,11 +53,9 @@ h1 small{font-size:12px;color:rgba(255,255,255,.55);font-weight:400;margin-left:
 .mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px;max-width:560px}
 .mode button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:10px 4px;cursor:pointer;min-height:52px;font-size:17px;font-weight:700}
 .mode button.on{background:#e4572e;border-color:#e4572e}
-.testbar{background:#ffd166;color:#14213d;text-align:center;font-size:14px;font-weight:700;padding:6px 12px}
 .flag.on{background:rgba(228,87,46,.22);border-color:#e4572e}
 @media(max-width:760px){.pick{grid-template-columns:1fr}.cms{grid-template-columns:repeat(4,minmax(0,1fr))}.flags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.flag{padding:8px 10px;gap:8px}}
 </style>
-<div class="testbar">測試版：給你看介面用，不影響正式的居督與日照試算工具</div>
 <header>
   <div class="hin">
     <h1>長照服務費用試算（居家＋日照）<small id="ver"></small></h1>
@@ -130,7 +128,7 @@ td .nt:empty{display:none}
       <thead><tr><th>項目</th><th class="r hs">單價</th><th class="c">每月次數</th><th class="r">小計</th><th></th></tr></thead>
       <tbody id="baRows"></tbody>
     </table>
-    <div class="fwwarn" id="fwWarn" hidden>⚠ 依《長期照顧服務申請及給付辦法》第 10 條第 2 項，聘僱外籍看護家庭的 30% 額度「應用於居家照顧服務以外之照顧組合」。本測試版暫時照樣把 BA 計入額度，實際請以照管中心核定為準。</div>
+    <div class="fwwarn" id="fwWarn" hidden>⚠ 依《長期照顧服務申請及給付辦法》第 10 條第 2 項，聘僱外籍看護家庭的 30% 額度「應用於居家照顧服務以外之照顧組合」。本工具暫時照樣把 BA 計入額度，實際請以照管中心核定為準。</div>
   </section>
   <section class="card" id="dayCard" aria-label="日照服務">
     <h2>日照服務（BB／BD 碼）</h2>
@@ -218,7 +216,7 @@ footer summary{cursor:pointer}footer p{margin:6px 0}
 #toast.on{opacity:1}
 </style>
 <footer>
-  <p>測試版。依據：長期照顧服務申請及給付辦法附表二、附表四（BA、BB、BD 碼）；GA09 居家喘息 770 元／2 小時；SC09 居家短照價格暫以 770 元計（待確認）。非官方工具，結果僅供試算參考。</p>
+  <p>依據：長期照顧服務申請及給付辦法附表二、附表四（BA、BB、BD 碼）；GA09 居家喘息 770 元／2 小時；SC09 居家短照價格暫以 770 元計（待確認）。非官方工具，結果僅供試算參考。</p>
   <details><summary>版本紀錄</summary><div id="vers"></div></details>
 </footer>
 <a class="mbar" href="#rc"><span>每月應繳合計</span><b id="mpay">0 元</b><span>看結果 ↓</span></a>
@@ -226,7 +224,7 @@ footer summary{cursor:pointer}footer p{margin:6px 0}
 
 <script>
 {
-const VERSIONS=[['測試版 20261221.T1','居家＋日照合併試算介面測試'],['20261214.V4','暫時隱藏「原民區／離島」選項'],['20261214.V3','新增「喘息／短照」勾選：GA03、GA04、GA06（短照 SC03、SC04、SC06 限聘外籍看護）；結果分日照、喘息短照、自費三塊；複製改為給家屬的費用說明'],['20261214.V2','移除 BD01、BD03 的橘色提示文字'],['20261214.V1','日照費用試算：依等級自動帶 BB 碼、額度內／自費、自訂自費項目、外籍看護 30%、原民離島價格、天數與正整數防呆']];
+const VERSIONS=[['20261222.V1','居家＋日照綜合費用試算：服務類型（居家／日照／混合）切換、共用每月額度、BA／BB／BD 碼、喘息／短照、外籍看護提醒、自訂自費項目']];
 const QUOTA={2:10020,3:15460,4:18580,5:24100,6:28070,7:32090,8:36180};
 const IDT=[['0','第一類','低收入戶 0%'],['0.05','第二類','中低收 5%'],['0.16','第三類','一般戶 16%']];
 // [全日碼, 全日價, 半日碼, 半日價, 原民全日, 原民半日]
