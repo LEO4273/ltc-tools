@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>長照費用試算（居家＋日照）</title>
-<meta name="claude:search" content="長照費用試算工具，把居家服務 BA 碼和日照 BB／BD 碼合在同一頁。先選居家、日照或兩者混合，只打開對應的填寫區塊，兩邊共用同一個每月額度；可勾選聘僱外籍看護與喘息／短照，算出部分負擔、超額自費與每月應繳合計，並複製給家屬的費用說明。">
+<title>長照服務費用試算（綜合版）</title>
+<meta name="claude:search" content="長照服務費用試算（綜合版），把居家服務 BA 碼和日照 BB／BD 碼合在同一頁。先選居家、日照或兩者混合，只打開對應的填寫區塊，兩邊共用同一個每月額度；可勾選聘僱外籍看護與喘息／短照，算出部分負擔、超額自費與每月應繳合計，並複製給家屬的費用說明。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -58,7 +58,7 @@ h1 small{font-size:12px;color:rgba(255,255,255,.55);font-weight:400;margin-left:
 </style>
 <header>
   <div class="hin">
-    <h1>長照服務費用試算（居家＋日照）<small id="ver"></small></h1>
+    <h1>長照服務費用試算（綜合版）<small id="ver"></small></h1>
     <p class="lead">先選服務類型，只會打開需要填的區塊；居家 BA 碼與日照 BB／BD 碼共用同一個每月額度。</p>
     <div class="pl">⓪ 服務類型</div>
     <div class="mode" id="mode" role="radiogroup" aria-label="服務類型"><button data-mode="home" role="radio">居家</button><button data-mode="day" role="radio">日照</button><button data-mode="mix" role="radio">居家＋日照</button></div>
@@ -224,7 +224,7 @@ footer summary{cursor:pointer}footer p{margin:6px 0}
 
 <script>
 {
-const VERSIONS=[['20261222.V1','居家＋日照綜合費用試算：服務類型（居家／日照／混合）切換、共用每月額度、BA／BB／BD 碼、喘息／短照、外籍看護提醒、自訂自費項目']];
+const VERSIONS=[['20261222.V2','名稱改為「長照服務費用試算（綜合版）」，並在居督、日照首頁加入入口卡片'],['20261222.V1','居家＋日照綜合費用試算：服務類型（居家／日照／混合）切換、共用每月額度、BA／BB／BD 碼、喘息／短照、外籍看護提醒、自訂自費項目']];
 const QUOTA={2:10020,3:15460,4:18580,5:24100,6:28070,7:32090,8:36180};
 const IDT=[['0','第一類','低收入戶 0%'],['0.05','第二類','中低收 5%'],['0.16','第三類','一般戶 16%']];
 // [全日碼, 全日價, 半日碼, 半日價, 原民全日, 原民半日]
