@@ -43,7 +43,11 @@ h1 small{font-size:12px;color:rgba(255,255,255,.55);font-weight:400;margin-left:
 .cms button span,.idt button span{font-size:11px;color:rgba(255,255,255,.65)}
 .cms button.on,.idt button.on{background:#fff;color:#14213d;border-color:#fff}
 .cms button.on span,.idt button.on span{color:#5b6b86}
-.idt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.idt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.idt button[data-idt="self"].on{background:#e4572e;border-color:#e4572e;color:#fff}.idt button[data-idt="self"].on span{color:#ffe0d6}
+body.selfmode th.hs,body.selfmode td.hs{display:table-cell!important}
+input.px{width:84px;min-height:40px;text-align:center;border:1px solid var(--acc);border-radius:9px;background:var(--paper);font-size:16px;font-weight:700}
+.selfnote{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-size:14px}
 .idt button b{display:block;font-size:16px}
 .flags{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .flag{display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);border-radius:12px;padding:8px 14px;cursor:pointer;min-height:48px}
@@ -118,6 +122,7 @@ td .nt:empty{display:none}
 </style>
 <main>
  <div class="lc">
+  <div class="selfnote" id="selfNote" hidden>目前為「全額自費」：不使用長照額度與補助，每一項都依單價全額計算。單價欄可以改成本單位的自費價格（留空＝用政府給付價格）。</div>
   <div class="err" id="err"></div>
   <section class="card" id="homeCard" aria-label="居家服務">
     <h2>居家服務（BA 碼）</h2>
@@ -191,13 +196,13 @@ td .nt:empty{display:none}
         <dt id="qLbl">CMS 可用額度</dt><dd id="quota">0</dd>
         <dt>剩餘額度</dt><dd id="left">0</dd>
         <dt>部分負擔</dt><dd id="co">0</dd>
-        <dt>超額自費</dt><dd id="over">0</dd>
+        <dt id="overLbl">超額自費</dt><dd id="over">0</dd>
         <dt>政府補助</dt><dd id="gov">0</dd>
       </dl></div>
     <div class="grp" id="respGrp" hidden><h3>喘息／短照（年度額度另計）</h3>
       <dl class="kv">
         <dt>使用金額</dt><dd id="rUse">0</dd>
-        <dt>部分負擔</dt><dd id="rCo">0</dd>
+        <dt id="rCoLbl">部分負擔</dt><dd id="rCo">0</dd>
         <dt>政府補助</dt><dd id="rGov">0</dd>
       </dl></div>
     <div class="grp"><h3>自費項目</h3>
@@ -224,9 +229,12 @@ footer summary{cursor:pointer}footer p{margin:6px 0}
 
 <script>
 {
-const VERSIONS=[['20261222.V2','名稱改為「長照服務費用試算（綜合版）」，並在居督、日照首頁加入入口卡片'],['20261222.V1','居家＋日照綜合費用試算：服務類型（居家／日照／混合）切換、共用每月額度、BA／BB／BD 碼、喘息／短照、外籍看護提醒、自訂自費項目']];
+const VERSIONS=[['20261223.V3','身分別新增「全額自費（無長照補助）」：不使用長照額度與補助，單價可改成本單位自費價'],['20261222.V2','名稱改為「長照服務費用試算（綜合版）」，並在居督、日照首頁加入入口卡片'],['20261222.V1','居家＋日照綜合費用試算：服務類型（居家／日照／混合）切換、共用每月額度、BA／BB／BD 碼、喘息／短照、外籍看護提醒、自訂自費項目']];
 const QUOTA={2:10020,3:15460,4:18580,5:24100,6:28070,7:32090,8:36180};
-const IDT=[['0','第一類','低收入戶 0%'],['0.05','第二類','中低收 5%'],['0.16','第三類','一般戶 16%']];
+const IDT=[['0','第一類','低收入戶 0%'],['0.05','第二類','中低收 5%'],['0.16','第三類','一般戶 16%'],['self','全額自費','無長照補助']];
+const isSelf=()=>st.idt==='self';
+const P=(code,def)=>isSelf()&&/^[1-9]\d*$/.test(String(st.px[code]??'').trim())?+String(st.px[code]).trim():def;
+const pxCell=(code,def)=>isSelf()?`<input class="px" data-px="${code}" inputmode="numeric" autocomplete="off" aria-label="${code} 自費單價" placeholder="${def}" value="${String(st.px[code]??'').replace(/"/g,'')}">`:fmt(def);
 // [全日碼, 全日價, 半日碼, 半日價, 原民全日, 原民半日]
 const BB={2:['BB01',675,'BB02',340,810,405],3:['BB03',840,'BB04',420,1005,505],4:['BB05',920,'BB06',460,1105,555],5:['BB07',1045,'BB08',525,1255,630],6:['BB09',1130,'BB10',565,1355,680],7:['BB11',1210,'BB12',605,1450,725],8:['BB13',1285,'BB14',645,1540,770]};
 const BD={BD01:['社區式協助沐浴',200,240,'次',''],BD02:['社區式晚餐',150,180,'餐',''],BD03:['社區式交通接送',115,140,'趟','']};
@@ -246,7 +254,7 @@ const n=v=>isPos(v)?+String(v).trim():0;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let st={mode:'home',cms:'2',idt:'0.16',fw:false,ind:false,resp:false,q:{},s:{},custom:[],rq:{},rs:{},ba:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.q&&s.s&&Array.isArray(s.custom))st={...st,...s}}catch(e){}
-if(!['home','day','mix'].includes(st.mode))st.mode='home';if(!Array.isArray(st.ba))st.ba=[];if(!QUOTA[st.cms])st.cms='2';if(!IDT.some(x=>x[0]===st.idt))st.idt='0.16';
+if(!['home','day','mix'].includes(st.mode))st.mode='home';if(!Array.isArray(st.ba))st.ba=[];if(!QUOTA[st.cms])st.cms='2';if(!IDT.some(x=>x[0]===st.idt))st.idt='0.16';st.px=st.px||{};
 
 $('ver').textContent=VERSIONS[0][0];
 $('vers').innerHTML=VERSIONS.map(([v,t])=>`<p><b>${v}</b>　${t}</p>`).join('');
@@ -259,7 +267,8 @@ st.rq=st.rq||{};st.rs=st.rs||{};$('fw').checked=st.fw;$('ind').checked=st.ind;$(
 let tt;function toast(m,good){const t=$('toast');t.textContent=m;t.className=good?'ok on':'on';clearTimeout(tt);tt=setTimeout(()=>t.className=good?'ok':'',2800)}
 const badMsg=x=>/^0+$/.test(x)?'請留空或輸入大於 0 的正整數':/[.。]/.test(x)?'不能有小數點，請輸入正整數':/-/.test(x)?'不能是負數，請輸入正整數':'只能輸入正整數（1、2、3…）';
 
-function item(k){const b=BB[st.cms],R=st.ind;
+function item(k){const o=item0(k);o.gov=o.price;o.price=P(o.code,o.price);return o}
+function item0(k){const b=BB[st.cms],R=st.ind;
   if(k==='full')return{code:b[0],name:'日間照顧（全日）',price:R?b[4]:b[1],unit:'天',note:''};
   if(k==='half')return{code:b[2],name:'日間照顧（半日）',price:R?b[5]:b[3],unit:'天',note:'同日不得申請二次'};
   const d=BD[k];return{code:k,name:d[0],price:R?d[2]:d[1],unit:d[3],note:d[4]}}
@@ -267,21 +276,21 @@ function item(k){const b=BB[st.cms],R=st.ind;
 function renderRows(){
   $('rows').innerHTML=ROWS.map(k=>{const it=item(k);return`<tr data-k="${k}">
     <td><div class="nm"><span class="cd">${it.code}</span>${it.name}</div><div class="u">${fmt(it.price)} 元／${it.unit}</div><div class="nt">${it.note}</div>${k==='BD03'?'<button class="mini" id="autoTrip">依出席天數帶入來回趟數</button>':''}</td>
-    <td class="r hs" data-price>${fmt(it.price)}</td>
+    <td class="r hs" data-price>${pxCell(it.code,it.gov)}</td>
     <td class="c"><input class="num" data-col="q" inputmode="numeric" autocomplete="off" aria-label="${it.code} 額度內${it.unit}數" value="${esc(st.q[k])}" placeholder="—"></td>
     <td class="c self"><input class="num" data-col="s" inputmode="numeric" autocomplete="off" aria-label="${it.code} 自費${it.unit}數" value="${esc(st.s[k])}" placeholder="—"></td>
     <td class="r" data-sub>0</td></tr>`}).join('');
   renderBA();renderResp();renderCustom()}
 function renderBA(){
-  $('baRows').innerHTML=st.ba.length?st.ba.map((r,i)=>{const c=BAC[r.code];return`<tr data-bi="${i}"><td><div class="nm"><span class="cd">${c.code}</span>${c.name}</div><div class="u">${fmt(c.price)} 元／${c.unit}</div><div class="nt">${baNotes(c.code)}</div></td><td class="r hs">${fmt(c.price)}</td><td class="c"><input class="num" inputmode="numeric" autocomplete="off" aria-label="${c.code} 每月次數" value="${esc(r.n)}"></td><td class="r" data-sub>0</td><td class="r"><button class="x" data-bdel aria-label="刪除 ${c.code}">✕</button></td></tr>`}).join(''):'<tr><td colspan="5" style="color:var(--mut);font-size:14px">還沒有 BA 碼，從上方選碼別、填次數後按「加入」。</td></tr>';
+  $('baRows').innerHTML=st.ba.length?st.ba.map((r,i)=>{const c=BAC[r.code];return`<tr data-bi="${i}"><td><div class="nm"><span class="cd">${c.code}</span>${c.name}</div><div class="u">${fmt(c.price)} 元／${c.unit}</div><div class="nt">${baNotes(c.code)}</div></td><td class="r hs">${pxCell(c.code,c.price)}</td><td class="c"><input class="num" inputmode="numeric" autocomplete="off" aria-label="${c.code} 每月次數" value="${esc(r.n)}"></td><td class="r" data-sub>0</td><td class="r"><button class="x" data-bdel aria-label="刪除 ${c.code}">✕</button></td></tr>`}).join(''):'<tr><td colspan="5" style="color:var(--mut);font-size:14px">還沒有 BA 碼，從上方選碼別、填次數後按「加入」。</td></tr>';
   $('baNote').textContent=baNotes($('baCode').value)}
 const hasHome=()=>st.mode!=='day',hasDay=()=>st.mode!=='home';
 const respList=()=>RESP.filter(x=>(x[0][0]==='G'||st.fw)&&(/09$/.test(x[0])?hasHome():hasDay()));
 function renderResp(){
   $('respCard').hidden=!st.resp;
-  $('respRows').innerHTML=respList().map(x=>{const pr=st.ind?x[3]:x[2];return`<tr data-r="${x[0]}">
+  $('respRows').innerHTML=respList().map(x=>{const g=st.ind?x[3]:x[2],pr=P(x[0],g);return`<tr data-r="${x[0]}">
     <td><div class="nm"><span class="cd">${x[0]}</span>${x[1]}</div><div class="u">${fmt(pr)} 元／${x[4]}</div></td>
-    <td class="r hs">${fmt(pr)}</td>
+    <td class="r hs">${pxCell(x[0],g)}</td>
     <td class="c"><input class="num" data-col="q" inputmode="numeric" autocomplete="off" aria-label="${x[0]} 額度內" value="${esc(st.rq[x[0]])}" placeholder="—"></td>
     <td class="c self"><input class="num" data-col="s" inputmode="numeric" autocomplete="off" aria-label="${x[0]} 自費" value="${esc(st.rs[x[0]])}" placeholder="—"></td>
     <td class="r" data-sub>0</td></tr>`}).join('');
@@ -297,18 +306,19 @@ function renderCustom(){
   calc()}
 
 function calc(){
-  const base=QUOTA[st.cms],quota=st.fw?Math.floor(base*0.3):base,rate=+st.idt;
+  const base=QUOTA[st.cms],quota=isSelf()?0:(st.fw?Math.floor(base*0.3):base),rate=isSelf()?1:+st.idt;
+  document.body.classList.toggle('selfmode',isSelf());$('selfNote').hidden=!isSelf();
   let inUse=0,selfFixed=0,bad=0,homeUse=0;const selfLines=[],errs=[];
   $('homeCard').hidden=!hasHome();$('dayCard').hidden=!hasDay();
   document.querySelectorAll('[data-mode]').forEach(b=>{const on=b.dataset.mode===st.mode;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});
   if(hasHome())[...$('baRows').querySelectorAll('tr[data-bi]')].forEach(tr=>{const r=st.ba[+tr.dataset.bi],c=BAC[r.code],v=String(r.n).trim(),good=isPos(v);
-    tr.querySelector('input').classList.toggle('bad',!good);if(!good)bad++;const sub=good?c.price*(+v):0;homeUse+=sub;tr.querySelector('[data-sub]').textContent=fmt(sub)});
+    tr.querySelector('input:not([data-px])').classList.toggle('bad',!good);if(!good)bad++;const sub=good?P(c.code,c.price)*(+v):0;homeUse+=sub;tr.querySelector('[data-sub]').textContent=fmt(sub)});
   $('fwWarn').hidden=!(st.fw&&hasHome()&&homeUse>0);
   inUse+=homeUse;let dayUse=0;
   if(hasDay())ROWS.forEach(k=>{const it=item(k),tr=$('rows').querySelector(`tr[data-k="${k}"]`);
     const qv=st.q[k]??'',sv=st.s[k]??'';const qi=tr.querySelector('[data-col="q"]'),si=tr.querySelector('[data-col="s"]');
     qi.classList.toggle('bad',!ok(qv));si.classList.toggle('bad',!ok(sv));if(!ok(qv))bad++;if(!ok(sv))bad++;
-    tr.querySelector('[data-price]').textContent=fmt(it.price);
+    if(!isSelf())tr.querySelector('[data-price]').textContent=fmt(it.price);
     const a=it.price*n(qv),b=it.price*n(sv);inUse+=a;dayUse+=a;selfFixed+=b;
     if(b)selfLines.push([`${it.code} ${it.name}`,`${fmt(it.price)}×${n(sv)}`,b]);
     tr.querySelector('[data-sub]').textContent=fmt(a+b)});
@@ -322,7 +332,7 @@ function calc(){
     const v=n(c.price)*n(c.n);selfCustom+=v;tr.querySelector('[data-sub]').textContent=fmt(v);
     if(v)selfLines.push([String(c.name||'自訂項目'),`${fmt(n(c.price))}×${n(c.n)}`,v])});
   let rUse=0;const respLines=[],respUsed=[];
-  if(st.resp)[...$('respRows').querySelectorAll('tr[data-r]')].forEach(tr=>{const c=tr.dataset.r,x=RESP.find(y=>y[0]===c),pr=st.ind?x[3]:x[2];
+  if(st.resp)[...$('respRows').querySelectorAll('tr[data-r]')].forEach(tr=>{const c=tr.dataset.r,x=RESP.find(y=>y[0]===c),pr=P(c,st.ind?x[3]:x[2]);
     const qv=st.rq[c]??'',sv=st.rs[c]??'';tr.querySelector('[data-col="q"]').classList.toggle('bad',!ok(qv));tr.querySelector('[data-col="s"]').classList.toggle('bad',!ok(sv));
     if(!ok(qv))bad++;if(!ok(sv))bad++;const a=pr*n(qv),b=pr*n(sv);rUse+=a;selfFixed+=b;
     if(a)respUsed.push([`${c} ${x[1]}`,pr,n(qv),x[4],a]);
@@ -336,15 +346,16 @@ function calc(){
   const inq=Math.min(inUse,quota),over=Math.max(0,inUse-quota),co=Math.floor(inq*rate+1e-9),rCo=Math.floor(rUse*rate+1e-9),selfAll=selfFixed+selfCustom,pay=co+over+rCo+selfAll,left=Math.max(0,quota-inUse);
   $('useHome').textContent=fmt(homeUse);$('useDay').textContent=fmt(dayUse);['lHome','useHome'].forEach(i=>$(i).hidden=!hasHome());['lDay','useDay'].forEach(i=>$(i).hidden=!hasDay());
   $('use').textContent=fmt(inUse);$('quota').textContent=fmt(quota);$('left').textContent=fmt(left);$('co').textContent=fmt(co);$('over').textContent=fmt(over);$('gov').textContent=fmt(inq-co);
-  $('qLbl').textContent=st.fw?`可用額度（${fmt(base)}×30%）`:'CMS 可用額度';
+  $('qLbl').textContent=isSelf()?'可用額度（全額自費不使用）':st.fw?`可用額度（${fmt(base)}×30%）`:'CMS 可用額度';$('overLbl').textContent=isSelf()?'全額自費':'超額自費';$('rCoLbl').textContent=isSelf()?'全額自費':'部分負擔';
   $('selfList').innerHTML=selfLines.length?selfLines.map(([a,b,c])=>`<dt>${esc(a)}<br><small style="opacity:.7">${esc(b)}</small></dt><dd>${fmt(c)}</dd>`).join('')+`<dt><b>自費小計</b></dt><dd>${fmt(selfAll)}</dd>`:'<dt>無</dt><dd>0</dd>';
   $('respGrp').hidden=!st.resp;$('rUse').textContent=fmt(rUse);$('rCo').textContent=fmt(rCo);$('rGov').textContent=fmt(rUse-rCo);
   $('payParts').innerHTML=`<dt>${st.mode==='home'?'居家服務':st.mode==='day'?'日照服務':'居家＋日照'}自付</dt><dd>${fmt(co+over)}</dd>`+(st.resp?`<dt>喘息／短照自付</dt><dd>${fmt(rCo)}</dd>`:'')+`<dt>自費項目</dt><dd>${fmt(selfAll)}</dd>`;
   $('pay').innerHTML=fmt(pay)+'<small>元</small>';$('mpay').textContent=fmt(pay)+' 元';
   const tot=Math.max(inUse,quota)||1;$('barU').style.width=(inq/tot*100)+'%';$('barO').style.width=(over/tot*100)+'%';
-  $('barCap').textContent=`額度已用 ${quota?Math.round(inq/quota*100):0}%`+(over?`，超出 ${fmt(over)} 元`:'');
+  $('barCap').textContent=isSelf()?'全額自費，不使用長照額度':`額度已用 ${quota?Math.round(inq/quota*100):0}%`+(over?`，超出 ${fmt(over)} 元`:'');
   const s=$('status');
   if(errs.length){s.className='status err';s.textContent='左側有需要修正的地方，請先檢查紅色提示。'}
+  else if(isSelf()&&(inUse||rUse||selfAll)){s.className='status';s.textContent=`全額自費：所有項目依單價計算，未使用長照補助，每月合計 ${fmt(pay)} 元。`}
   else if(over){s.className='status over';s.textContent=`額度內使用已超出可用額度 ${fmt(over)} 元，超出部分需全額自費。`}
   else{s.className='status';s.textContent=inUse||selfAll||rUse?`額度尚未用完，剩餘 ${fmt(left)} 元。`:'填入天數或次數後，這裡會顯示試算結果。'}
   document.querySelectorAll('[data-cms]').forEach(b=>{const on=b.dataset.cms===st.cms;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});
@@ -354,7 +365,8 @@ function calc(){
   return{base,quota,inUse,homeUse,dayUse,inq,over,co,rUse,rCo,respUsed,selfAll,selfLines,pay,left,errs}}
 
 $('cms').addEventListener('click',e=>{const b=e.target.closest('[data-cms]');if(b){st.cms=b.dataset.cms;renderRows()}});
-$('idt').addEventListener('click',e=>{const b=e.target.closest('[data-idt]');if(b){st.idt=b.dataset.idt;calc()}});
+$('idt').addEventListener('click',e=>{const b=e.target.closest('[data-idt]');if(b){st.idt=b.dataset.idt;renderRows()}});
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.px)return;st.px[t.dataset.px]=t.value;const x=t.value.trim();const good=x===''||/^[1-9]\d*$/.test(x);t.classList.toggle('bad',!good);if(!good)toast('單價請輸入正整數，或留空使用政府價格');calc()});
 $('fw').onchange=e=>{st.fw=e.target.checked;renderResp();calc()};
 $('mode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;st.mode=b.dataset.mode;renderRows()});
 $('baCode').addEventListener('change',()=>{$('baNote').textContent=baNotes($('baCode').value)});
@@ -364,7 +376,7 @@ function baAdd(){const code=$('baCode').value,v=$('baNum').value.trim();
   if(f&&isPos(f.n)){f.n=String(+f.n+(+v));toast(`${code} 已在清單中，次數合併為 ${f.n}`,true)}else if(f)f.n=v;else st.ba.push({code,n:v});
   $('baNum').value='';renderBA();calc()}
 $('baAdd').onclick=baAdd;$('baNum').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();baAdd()}});
-$('baRows').addEventListener('input',e=>{const tr=e.target.closest('tr[data-bi]');if(!tr)return;st.ba[+tr.dataset.bi].n=e.target.value;const x=e.target.value.trim();if(!isPos(x))toast(x===''?'次數不能空白，請輸入正整數':badMsg(x));calc()});
+$('baRows').addEventListener('input',e=>{const tr=e.target.closest('tr[data-bi]');if(!tr||e.target.dataset.px)return;st.ba[+tr.dataset.bi].n=e.target.value;const x=e.target.value.trim();if(!isPos(x))toast(x===''?'次數不能空白，請輸入正整數':badMsg(x));calc()});
 $('baRows').addEventListener('click',e=>{const b=e.target.closest('[data-bdel]');if(!b)return;st.ba.splice(+b.closest('tr').dataset.bi,1);renderBA();calc()});
 $('resp').onchange=e=>{st.resp=e.target.checked;renderResp();calc();if(st.resp)$('respCard').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('respCard').addEventListener('input',e=>{const t=e.target,tr=t.closest('tr[data-r]');if(!tr||!t.dataset.col)return;(t.dataset.col==='q'?st.rq:st.rs)[tr.dataset.r]=t.value;const x=t.value.trim();if(x!==''&&!isPos(x))toast(badMsg(x));calc()});
@@ -383,24 +395,24 @@ $('clear').onclick=()=>{if(!confirm('清除本月所有 BA 碼、天數、次數
 $('copy').onclick=async()=>{const r=calc();if(r.errs.length){toast('請先修正左側的紅色提示');return}
   const idt=IDT.find(x=>x[0]===st.idt);const L=[];
   L.push('【長照服務每月費用說明（試算）】');
-  L.push(`長照等級：第 ${st.cms} 級｜身分：${idt[1]}（${idt[2].replace(/^.*?(\d+%)$/,'部分負擔 $1')}）${st.fw?'｜聘僱外籍看護':''}${st.ind?'｜原民區／離島':''}`);
+  L.push(isSelf()?`身分：全額自費（未使用長照補助）${hasDay()?`｜日照依第 ${st.cms} 級計價`:''}`:`長照等級：第 ${st.cms} 級｜身分：${idt[1]}（${idt[2].replace(/^.*?(\d+%)$/,'部分負擔 $1')}）${st.fw?'｜聘僱外籍看護':''}${st.ind?'｜原民區／離島':''}`);
   L.push('');
-  L.push(`一、長照服務（使用長照每月額度 ${fmt(r.quota)} 元${st.fw?`，為 ${fmt(r.base)} 元的 30%`:''}）`);
-  let any=false;if(hasHome())st.ba.forEach(x=>{const c=BAC[x.code],a=n(x.n);if(a){any=true;L.push(`・${c.name}（${c.code}）${fmt(c.price)} 元 × ${a} ${c.unit} ＝ ${fmt(c.price*a)} 元`)}});
+  L.push(isSelf()?'一、服務項目（全額自費，未使用長照補助）':`一、長照服務（使用長照每月額度 ${fmt(r.quota)} 元${st.fw?`，為 ${fmt(r.base)} 元的 30%`:''}）`);
+  let any=false;if(hasHome())st.ba.forEach(x=>{const c=BAC[x.code],a=n(x.n);if(a){any=true;L.push(`・${c.name}（${c.code}）${fmt(P(c.code,c.price))} 元 × ${a} ${c.unit} ＝ ${fmt(P(c.code,c.price)*a)} 元`)}});
   if(hasDay())ROWS.forEach(k=>{const it=item(k),a=n(st.q[k]);if(a){any=true;L.push(`・${it.name}（${it.code}）${fmt(it.price)} 元 × ${a} ${it.unit} ＝ ${fmt(it.price*a)} 元`)}});
   if(!any)L.push('・無');
-  L.push(`　小計 ${fmt(r.inUse)} 元，政府補助 ${fmt(r.inq-r.co)} 元`);
-  L.push(`　您需支付：部分負擔 ${fmt(r.co)} 元${r.over?` ＋ 超過額度自費 ${fmt(r.over)} 元`:''} ＝ ${fmt(r.co+r.over)} 元`);
-  if(st.resp&&r.rUse){L.push('');L.push('二、喘息／短照（另有年度額度，不扣長照每月額度）');
+  if(isSelf())L.push(`　您需支付：${fmt(r.inUse)} 元`);else{L.push(`　小計 ${fmt(r.inUse)} 元，政府補助 ${fmt(r.inq-r.co)} 元`);
+  L.push(`　您需支付：部分負擔 ${fmt(r.co)} 元${r.over?` ＋ 超過額度自費 ${fmt(r.over)} 元`:''} ＝ ${fmt(r.co+r.over)} 元`)}
+  if(st.resp&&r.rUse){L.push('');L.push(isSelf()?'二、喘息／短照（全額自費）':'二、喘息／短照（另有年度額度，不扣長照每月額度）');
     r.respUsed.forEach(([nm,pr,q,u,a])=>L.push(`・${nm.replace(/^\S+ /,'')}（${nm.split(' ')[0]}）${fmt(pr)} 元 × ${q} ${u} ＝ ${fmt(a)} 元`));
-    L.push(`　小計 ${fmt(r.rUse)} 元，政府補助 ${fmt(r.rUse-r.rCo)} 元`);
-    L.push(`　您需支付：部分負擔 ${fmt(r.rCo)} 元`)}
+    if(isSelf())L.push(`　您需支付：${fmt(r.rUse)} 元`);else{L.push(`　小計 ${fmt(r.rUse)} 元，政府補助 ${fmt(r.rUse-r.rCo)} 元`);
+    L.push(`　您需支付：部分負擔 ${fmt(r.rCo)} 元`)}}
   if(r.selfAll){L.push('');L.push(`${st.resp&&r.rUse?'三':'二'}、自費項目（不使用長照補助）`);
     r.selfLines.forEach(([a,b,c])=>L.push(`・${a}：${b.replace('×',' 元 × ')} ＝ ${fmt(c)} 元`));
     L.push(`　您需支付：${fmt(r.selfAll)} 元`)}
   L.push('');
   L.push(`◎ 每月應繳合計：${fmt(r.pay)} 元`);
-  L.push('※ 以上為試算，實際金額以照管中心核定與本中心帳務為準。');
+  L.push(isSelf()?'※ 以上為試算，實際金額以本單位收費標準為準。':'※ 以上為試算，實際金額以照管中心核定與本中心帳務為準。');
   const t=L.join('\n');
   try{await navigator.clipboard.writeText(t);toast('已複製給家屬的費用說明',true)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let good=false;try{good=document.execCommand('copy')}catch(_){}a.remove();toast(good?'已複製給家屬的費用說明':'無法自動複製',good)}};
 renderRows();

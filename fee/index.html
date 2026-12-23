@@ -43,7 +43,8 @@ h1 small{font-size:12px;color:rgba(255,255,255,.55);font-weight:400;margin-left:
 .cms button span,.idt button span{font-size:11px;color:rgba(255,255,255,.65)}
 .cms button.on,.idt button.on{background:#fff;color:#14213d;border-color:#fff}
 .cms button.on span,.idt button.on span{color:#5b6b86}
-.idt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.idt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.idt button[data-idt="self"].on{background:#e4572e;border-color:#e4572e;color:#fff}.idt button[data-idt="self"].on span{color:#ffe0d6}
 .idt button b{display:block;font-size:16px}
 @media(max-width:760px){.pick{grid-template-columns:1fr}.cms{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
@@ -84,6 +85,9 @@ tr .msg.err{color:var(--warn)}tr .msg.nt{color:var(--amber)}
 tr .msg:empty{display:none}
 .x{min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--paper);cursor:pointer;color:var(--mut)}
 .x:hover{color:var(--warn);border-color:var(--warn)}
+body.selfmode th.hs,body.selfmode td.hs{display:table-cell!important}
+input.px{width:84px!important;border-color:var(--acc)!important}
+.selfnote{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-size:14px}
 .emptyrow td{text-align:center;color:var(--mut);padding:26px 6px}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px;font-size:13px;color:var(--mut);align-items:center}
 .lnk{border:0;background:none;color:var(--mut);text-decoration:underline;cursor:pointer;padding:6px 0;min-height:36px}
@@ -99,6 +103,7 @@ tr .msg:empty{display:none}
       <button class="btn pri" id="add">＋ 加入</button>
     </div>
     <p class="note" id="codeNote"></p>
+    <div class="selfnote" id="selfNote" hidden>目前為「全額自費」：不使用長照額度與補助，每一項都依單價全額計算。單價欄可以改成本單位的自費價格（留空＝用政府給付價格）。</div>
     <table>
       <thead><tr><th>碼別</th><th class="r hs">單價</th><th class="r">每月次數</th><th class="r">小計</th><th></th></tr></thead>
       <tbody id="list"></tbody>
@@ -133,11 +138,11 @@ tr .msg:empty{display:none}
     <div class="cap" id="barCap"></div>
     <dl class="kv">
       <dt>預估使用金額</dt><dd id="use">0</dd>
-      <dt>CMS 可用額度</dt><dd id="quota">0</dd>
+      <dt id="qLbl">CMS 可用額度</dt><dd id="quota">0</dd>
       <dt>剩餘額度</dt><dd id="left">0</dd>
       <div class="sep"></div>
       <dt>部分負擔</dt><dd id="co">0</dd>
-      <dt>超額自費</dt><dd id="over">0</dd>
+      <dt id="overLbl">超額自費</dt><dd id="over">0</dd>
       <dt>政府補助</dt><dd id="gov">0</dd>
     </dl>
     <div class="status" id="status"></div>
@@ -162,9 +167,11 @@ footer summary{cursor:pointer}footer p{margin:6px 0}
 
 <script>
 {
-const VERSIONS=[['20261210.V4','改回清單式：上方加入列、清單表格、相同碼別自動合併'],['20261210.V3','碼別目錄版（已停用）'],['20261210.V2','全新配色'],['20261210.V1','BA 碼別費用試算：正整數防呆、BA09／BA09a 等級提醒、複製結果']];
+const VERSIONS=[['20261223.V5','身分別新增「全額自費（無長照補助）」：不使用長照額度與補助，單價可改成本單位自費價'],['20261210.V4','改回清單式：上方加入列、清單表格、相同碼別自動合併'],['20261210.V3','碼別目錄版（已停用）'],['20261210.V2','全新配色'],['20261210.V1','BA 碼別費用試算：正整數防呆、BA09／BA09a 等級提醒、複製結果']];
 const QUOTA={2:10020,3:15460,4:18580,5:24100,6:28070,7:32090,8:36180};
-const IDT=[['0','第一類','低收入戶 0%'],['0.05','第二類','中低收 5%'],['0.16','第三類','一般戶 16%']];
+const IDT=[['0','第一類','低收入戶 0%'],['0.05','第二類','中低收 5%'],['0.16','第三類','一般戶 16%'],['self','全額自費','無長照補助']];
+const isSelf=()=>st.idt==='self';
+const P=(code,def)=>isSelf()&&/^[1-9]\d*$/.test(String(st.px[code]??'').trim())?+String(st.px[code]).trim():def;
 const CODES=[
  ['BA01','基本身體清潔',260,'次'],['BA02','基本日常照顧',195,'30分鐘'],['BA03','測量生命徵象',35,'次'],['BA04','協助進食或管灌餵食',130,'餐'],
  ['BA05','餐食照顧',310,'日'],['BA07','協助沐浴及洗頭',325,'次'],['BA08','足部照護',500,'次'],['BA09','到宅沐浴車服務－第一型',2200,'次'],
@@ -185,7 +192,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.list))st
     const src=a.n?a:b;if(src.cms)st.cms=src.cms;if(src.idt)st.idt=src.idt;
     if(a.n)Object.entries(a.n).forEach(([k,v])=>{if(C[k]&&valid(v))st.list.push({code:k,n:String(v)})});
     else if(b.rows)b.rows.forEach(r=>{if(C[r.code]&&valid(r.n)){const f=st.list.find(x=>x.code===r.code);f?f.n=String(+f.n+(+r.n)):st.list.push({code:r.code,n:String(r.n)})}})}}catch(e){}
-if(!QUOTA[st.cms])st.cms='2';if(!IDT.some(x=>x[0]===st.idt))st.idt='0.16';
+if(!QUOTA[st.cms])st.cms='2';if(!IDT.some(x=>x[0]===st.idt))st.idt='0.16';st.px=st.px||{};
 
 $('ver').textContent=VERSIONS[0][0];
 $('vers').innerHTML=VERSIONS.map(([v,t])=>`<p><b>${v}</b>　${t}</p>`).join('');
@@ -199,25 +206,27 @@ function notes(code){const n=[];if((code==='BA09'||code==='BA09a')&&+st.cms<5)n.
 function renderList(){
   $('list').innerHTML=st.list.length?st.list.map((r,i)=>{const c=C[r.code];return`<tr data-i="${i}">
     <td><div class="nm">${c.code} ${c.name}</div><div class="u">${fmt(c.price)} 元／${c.unit}</div><div class="msg"></div></td>
-    <td class="r hs">${fmt(c.price)}</td>
-    <td class="r"><input inputmode="numeric" autocomplete="off" aria-label="${c.code} 每月次數" value="${escA(r.n)}"></td>
+    <td class="r hs">${isSelf()?`<input class="px" data-px="${c.code}" inputmode="numeric" autocomplete="off" aria-label="${c.code} 自費單價" placeholder="${c.price}" value="${escA(st.px[c.code])}">`:fmt(c.price)}</td>
+    <td class="r"><input data-n inputmode="numeric" autocomplete="off" aria-label="${c.code} 每月次數" value="${escA(r.n)}"></td>
     <td class="r" data-sub></td>
     <td class="r"><button class="x" data-del aria-label="刪除 ${c.code}">✕</button></td></tr>`}).join(''):'<tr class="emptyrow"><td colspan="5">清單是空的，從上方選碼別、填次數後按「加入」。</td></tr>';
   calc()}
 
-function calc(){const q=QUOTA[st.cms],rate=+st.idt;let use=0,bad=0;
-  [...$('list').querySelectorAll('tr[data-i]')].forEach(tr=>{const r=st.list[+tr.dataset.i],c=C[r.code],v=String(r.n).trim(),ok=valid(v),inp=tr.querySelector('input'),msg=tr.querySelector('.msg'),sub=tr.querySelector('[data-sub]');
+function calc(){const q=isSelf()?0:QUOTA[st.cms],rate=isSelf()?1:+st.idt;let use=0,bad=0;
+  document.body.classList.toggle('selfmode',isSelf());$('selfNote').hidden=!isSelf();$('qLbl').textContent=isSelf()?'可用額度（全額自費不使用）':'CMS 可用額度';$('overLbl').textContent=isSelf()?'全額自費':'超額自費';
+  [...$('list').querySelectorAll('tr[data-i]')].forEach(tr=>{const r=st.list[+tr.dataset.i],c=C[r.code],v=String(r.n).trim(),ok=valid(v),inp=tr.querySelector('input[data-n]'),msg=tr.querySelector('.msg'),sub=tr.querySelector('[data-sub]');
     inp.classList.toggle('bad',!ok);
     if(!ok){bad++;msg.className='msg err';msg.textContent='請輸入正整數，這一列暫不計入'}else{msg.className='msg nt';msg.textContent=notes(r.code)}
-    const s=ok?c.price*(+v):0;use+=s;sub.textContent=ok?fmt(s):'—'});
+    const s=ok?P(c.code,c.price)*(+v):0;use+=s;sub.textContent=ok?fmt(s):'—'});
   const inq=Math.min(use,q),over=Math.max(0,use-q),co=Math.floor(inq*rate+1e-9),pay=co+over,left=Math.max(0,q-use);
   $('use').textContent=fmt(use);$('quota').textContent=fmt(q);$('left').textContent=fmt(left);$('co').textContent=fmt(co);$('over').textContent=fmt(over);$('gov').textContent=fmt(inq-co);
   $('pay').innerHTML=fmt(pay)+'<small>元</small>';$('mpay').textContent=fmt(pay)+' 元';
-  $('payCap').textContent=`部分負擔 ${fmt(co)} ＋ 超額自費 ${fmt(over)}`;
+  $('payCap').textContent=isSelf()?`全額自費 ${fmt(over)}`:`部分負擔 ${fmt(co)} ＋ 超額自費 ${fmt(over)}`;
   const tot=Math.max(use,q)||1;$('barU').style.width=(inq/tot*100)+'%';$('barO').style.width=(over/tot*100)+'%';
-  $('barCap').textContent=`已用額度 ${Math.round(inq/q*100)}%`+(over?`，超出 ${fmt(over)} 元`:'');
+  $('barCap').textContent=isSelf()?'全額自費，不使用長照額度':`已用額度 ${Math.round(inq/q*100)}%`+(over?`，超出 ${fmt(over)} 元`:'');
   const s=$('status');
   if(bad){s.className='status err';s.textContent=`有 ${bad} 列次數不是正整數，請修正後再看結果。`}
+  else if(isSelf()&&use){s.className='status';s.textContent=`全額自費：所有項目依單價計算，未使用長照補助，每月合計 ${fmt(pay)} 元。`}
   else if(over){s.className='status over';s.textContent=`已超出 CMS ${st.cms} 每月額度 ${fmt(over)} 元，超出部分需全額自費。`}
   else{s.className='status';s.textContent=use?`尚未超出額度，剩餘 ${fmt(left)} 元。`:'加入碼別後，這裡會顯示試算結果。'}
   document.querySelectorAll('[data-cms]').forEach(b=>{const on=b.dataset.cms===st.cms;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});
@@ -235,17 +244,19 @@ function add(){const code=$('code').value,v=$('num').value.trim();
   $('num').value='';renderList();$('code').focus()}
 
 $('cms').addEventListener('click',e=>{const b=e.target.closest('[data-cms]');if(b){st.cms=b.dataset.cms;calc()}});
-$('idt').addEventListener('click',e=>{const b=e.target.closest('[data-idt]');if(b){st.idt=b.dataset.idt;calc()}});
+$('idt').addEventListener('click',e=>{const b=e.target.closest('[data-idt]');if(b){st.idt=b.dataset.idt;renderList()}});
 $('code').addEventListener('change',calc);
 $('add').onclick=add;
 $('num').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
 $('num').addEventListener('input',e=>{const x=e.target.value.trim();const bad=x!==''&&!valid(x);e.target.classList.toggle('bad',bad);if(bad)toast(badMsg(x))});
-$('list').addEventListener('input',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const v=e.target.value;st.list[+tr.dataset.i].n=v;const x=v.trim();if(!valid(x))toast(x===''?'次數不能空白，請輸入正整數':badMsg(x));calc()});
+$('list').addEventListener('input',e=>{const t=e.target;if(t.dataset.px){st.px[t.dataset.px]=t.value;const x=t.value.trim(),good=x===''||valid(x);t.classList.toggle('bad',!good);if(!good)toast('單價請輸入正整數，或留空使用政府價格');calc();return}
+  const tr=e.target.closest('tr[data-i]');if(!tr)return;const v=e.target.value;st.list[+tr.dataset.i].n=v;const x=v.trim();if(!valid(x))toast(x===''?'次數不能空白，請輸入正整數':badMsg(x));calc()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;st.list.splice(+b.closest('tr').dataset.i,1);renderList()});
 $('clear').onclick=()=>{if(!st.list.length)return;if(!confirm('清空整張清單？'))return;st.list=[];renderList()};
 $('copy').onclick=async()=>{const r=calc();if(r.bad){toast('有次數不是正整數，請先修正');return}if(!st.list.length){toast('清單是空的');return}
   const idt=IDT.find(x=>x[0]===st.idt);
-  const t=[`【BA 服務費用試算】CMS ${st.cms}（每月額度 ${fmt(r.q)} 元）｜${idt[1]}（${idt[2]}）`,...st.list.map(x=>{const c=C[x.code];return`${c.code} ${c.name}：${fmt(c.price)}元×${x.n}＝${fmt(c.price*x.n)}元`}),`預估使用金額：${fmt(r.use)} 元`,`部分負擔：${fmt(r.co)} 元`,`超額自費：${fmt(r.over)} 元`,`每月自付合計：${fmt(r.pay)} 元`,`剩餘額度：${fmt(r.left)} 元`].join('\n');
+  const lines=st.list.map(x=>{const c=C[x.code],p=P(c.code,c.price);return`${c.code} ${c.name}：${fmt(p)}元×${x.n}＝${fmt(p*x.n)}元`});
+  const t=(isSelf()?[`【BA 服務費用試算】全額自費（未使用長照補助）`,...lines,`每月自付合計：${fmt(r.pay)} 元`,'※ 實際金額以本單位收費標準為準']:[`【BA 服務費用試算】CMS ${st.cms}（每月額度 ${fmt(r.q)} 元）｜${idt[1]}（${idt[2]}）`,...lines,`預估使用金額：${fmt(r.use)} 元`,`部分負擔：${fmt(r.co)} 元`,`超額自費：${fmt(r.over)} 元`,`每月自付合計：${fmt(r.pay)} 元`,`剩餘額度：${fmt(r.left)} 元`]).join('\n');
   try{await navigator.clipboard.writeText(t);toast('已複製試算結果',true)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?'已複製試算結果':'無法自動複製',ok)}};
 renderList();
 }
