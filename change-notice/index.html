@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>異動通報產生器</title>
+<meta name="claude:search" content="給長照居家督導使用的異動通報文字產生器。先選八種通報類型之一，填日期、原因與通知人，檢查通過後產生一段可複製的通報文字。深藍色標題列、左邊表單、右邊結果，手機上改為上下排列。類似通報範本或公文例稿工具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--hdr:light-dark(#14213d,#0a1120);--bg:light-dark(#eef2f7,#0d1526);--paper:light-dark(#ffffff,#16213a);--ink:light-dark(#14213d,#e8eefb);--mut:light-dark(#5b6b86,#93a3c0);--acc:light-dark(#c8431c,#ff8a65);--on:light-dark(#ffffff,#14213d);--line:light-dark(#c3cfe0,#34466c);--chip:light-dark(#e6edf6,#1e2b48);--warn:light-dark(#c62828,#ff8a80);--amber:light-dark(#8a4f00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;position:relative;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wm{position:absolute;top:2px;right:6px;font-size:11px;line-height:1.2;color:var(--hdr);user-select:text;-webkit-user-select:text;cursor:text;padding:1px 2px;z-index:5}
+.wm::selection{color:#fff;background:rgba(255,255,255,.25)}
+header{background:var(--hdr);color:#fff;padding:26px max(3vw,16px) 22px}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,3.6vw,36px);margin:0 0 4px;line-height:1.15;font-weight:900}
+h1 small{font-size:13px;color:rgba(255,255,255,.7);font-weight:400;margin-left:10px;white-space:nowrap}
+.lead{margin:0 0 18px;color:rgba(255,255,255,.78);font-size:14px}
+.types{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.types button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:#fff;border-radius:12px;padding:8px 6px;min-height:58px;line-height:1.3;font-size:15px;font-weight:500;cursor:pointer}
+.types span{display:inline-block;white-space:nowrap}
+.types button:hover{border-color:#fff}
+.types button[aria-checked=true]{background:#fff;color:#14213d;border-color:#fff;font-weight:700}
+.types button:focus-visible{outline-color:#ff8a65}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:22px;padding:22px max(3vw,16px) 32px;max-width:calc(1240px + 6vw);margin:0 auto}
+.col{display:grid;gap:16px;align-content:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px}
+h2{font-size:18px;margin:0 0 14px;line-height:1.3}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.w{grid-column:1/-1}
+fieldset{border:0;margin:0;padding:0}
+.lb{display:block;font-size:14px;font-weight:500;margin:0 0 5px;padding:0}
+h3{grid-column:1/-1;font-size:16px;margin:8px 0 -4px;padding-top:16px;border-top:1px solid var(--line)}
+h3:first-child{margin-top:0;padding-top:0;border:0}
+input[type=text],input[type=tel],input[type=date],input[type=time],input[type=month],textarea{width:100%;min-height:46px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px;-webkit-appearance:none;appearance:none}
+textarea{resize:vertical;line-height:1.6}
+.bad input[type=text],.bad input[type=tel],.bad input[type=date],.bad input[type=time],.bad textarea,input.bad{border-color:var(--warn)}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.er{font-size:14px;color:var(--warn);margin-top:4px;font-weight:500}
+.er:empty,.hint:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--paper);font-size:15px}
+.chips input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chips label:has(:checked){background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:700}
+.chips label:has(:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.bad .chips label{border-color:var(--warn)}
+.sub{margin-top:10px}
+.dt{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px}
+.btn{min-height:46px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+summary{cursor:pointer;font-size:18px;font-weight:700;min-height:30px}
+summary span{font-size:14px;font-weight:400;color:var(--mut);margin-left:8px}
+details[open] summary{margin-bottom:14px}
+.law{padding:12px 14px;border-radius:10px;background:var(--chip);font-size:14px}
+aside{position:sticky;top:16px;align-self:start;background:var(--hdr);color:#fff;border-radius:16px;padding:18px;border:1px solid rgba(255,255,255,.14)}
+aside .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.35);color:#fff}
+aside .btn:hover:not(:disabled){border-color:#fff}
+aside .btn.pri{background:#c8431c;border-color:#c8431c;color:#fff}
+aside .grow{flex:1 1 150px}
+aside :focus-visible{outline-color:#ff8a65}
+#st{margin:14px 0 8px;font-size:14px;line-height:1.55;color:rgba(255,255,255,.85)}
+#st.no{color:#ffc2b3}
+#st ul{margin:6px 0 0;padding:0;list-style:none}
+#st li button{border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:6px 0;text-align:left;cursor:pointer;min-height:36px}
+#wn{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:rgba(240,180,90,.16);color:#ffd99a;font-size:14px}
+#wn p{margin:0}#wn p+p{margin-top:6px}
+#out{background:#fff;color:#14213d;border-color:#fff;min-height:300px;font-size:16px;line-height:1.75;display:block;margin-bottom:12px}
+#out::placeholder{color:#5b6b86;opacity:1}
+#out:disabled{background:#c9d2e0;color:#5b6b86;-webkit-text-fill-color:#5b6b86;opacity:1;user-select:none;-webkit-user-select:none}
+footer{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px) 40px;color:var(--mut);font-size:14px}
+footer p{margin:0 0 8px}
+footer summary{font-size:14px;font-weight:500;min-height:36px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);padding:22px;max-width:min(420px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(10,17,32,.6)}
+dialog p{margin:0 0 18px}dialog .row{justify-content:flex-end}
+@media(max-width:1060px){.types{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}aside{position:static}}
+@media(max-width:560px){.card{padding:16px 14px}.g{grid-template-columns:minmax(0,1fr)}.dt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dt .btn{grid-column:1/-1}
+.types button{font-size:clamp(12px,3.8vw,14px);padding:6px 2px;min-height:52px}
+#out{min-height:260px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<span class="wm">廖daddy 製</span>
+<header><div class="in">
+  <h1>異動通報產生器<small id="ver"></small></h1>
+  <p class="lead">選類型，填幾個必要欄位就能生成。個案資料不會上傳，關閉分頁就消失。</p>
+  <div class="types" id="types" role="radiogroup" aria-label="通報類型"></div>
+</div></header>
+
+<main>
+  <div class="col">
+    <section class="card"><h2 id="tName"></h2><div class="g" id="form"></div></section>
+    <details class="card" id="moreBox">
+      <summary>更多內容（選填）<span id="moreSum"></span></summary>
+      <div class="g" id="more"></div>
+    </details>
+  </div>
+  <aside aria-label="通報文字">
+    <div class="row">
+      <button class="btn pri grow" id="gen" type="button">生成通報文字</button>
+      <button class="btn" id="clr" type="button">清空</button>
+    </div>
+    <div id="st" role="status" aria-live="polite"></div>
+    <div id="wn" hidden></div>
+    <textarea id="out" rows="12" aria-label="通報文字，可直接修改" placeholder="生成後的文字會出現在這裡，複製前可以直接修改。" spellcheck="false" disabled></textarea>
+    <div class="row">
+      <button class="btn grow" id="cp" type="button" disabled>複製文字</button>
+      <button class="btn" id="smp" type="button">帶入範例</button>
+    </div>
+  </aside>
+</main>
+<footer>
+  <p>非官方工具，通報內容與期限以主管機關規定及單位紀錄為準。填寫的內容只留在這個分頁，關閉後就清除。</p>
+  <details><summary>版本紀錄</summary><div id="vers"></div></details>
+</footer>
+<dialog id="dlg" aria-labelledby="dq"><p id="dq"></p><div class="row"><button class="btn" id="dn" type="button">取消</button><button class="btn pri" id="dy" type="button"></button></div></dialog>
+
+<script id="core">
+/* 純邏輯：檢查與句型。不碰畫面，方便測試與修改用語。 */
+const VERSIONS=[['20261226.V2','類型按鈕換行時在詞語之間斷開，例如「未能時效內／進場」'],['20261226.V1','調整類型順序；精簡通知方式；拿掉通報日期與個案代號'],['20261225.V5','依試用意見再精簡，留下八種通報類型，文字到最後一句結束'],['20261225.V4','最後一句統一為「以上惠請個管師及照專知悉。」；通知人選項改稱個管師'],['20261225.V3','修正句子重複出現「個案」，例如「個案因個案住院」；服務未遇的句型一併調整'],['20261225.V2','精簡版：必填只留最少欄位，其餘收進「更多內容」；沒填的項目不會出現在文字裡；選填的選項再點一次可取消'],['20261225.V1','試用初版：日期檢查、「其他」必填說明']];
+const OTHER='其他';
+/* 八種類型共用的最後一句 */
+const CLOSING='以上惠請個管師及照專知悉。';
+const WHO=['個案本人','家屬','照管專員','A 單位個管師','居服員','醫院或機構人員',OTHER];
+const REL=['配偶','兒子','女兒','媳婦','女婿','孫子女','兄弟姊妹','主要照顧者',OTHER];
+const WAY=['電話','LINE','簡訊',OTHER];
+const D='date',T='text',A='area',R='radio',C='checks',M='time';
+/* src:1 表示可能有人通知單位；沒有 src 表示由單位主動回報。
+   req:1 是必填，直接顯示；其他都是選填，收在「更多內容」，沒填就不會出現在文字裡。 */
+const TYPES={
+ adjust:{n:'服務型態調整',br:4,src:1,f:[
+  {k:'date',t:D,l:'調整生效日',req:1},
+  {k:'after',t:A,l:'調整後',req:1,w:1,ph:'例：每週二、四 14:00 至 15:00'},
+  {k:'before',t:A,l:'調整前',w:1,ph:'例：每週一、三 09:00 至 10:00'},
+  {k:'what',t:C,l:'調整項目（可複選）',w:1,o:['服務時段','服務頻率','服務時數','服務項目','服務人員',OTHER]},
+  {k:'reason',t:T,l:'調整原因',w:1,ph:'例：家屬工作時間變更'}]},
+ first:{n:'第一次進場',br:3,f:[
+  {k:'visit',t:D,l:'第一次進場日期',req:1},
+  {k:'vtime',t:M,l:'進場時間'},{k:'assign',t:D,l:'派案（照會）日期'},{k:'items',t:T,l:'服務項目',w:1,ph:'例：沐浴、備餐'},
+  {k:'state',t:A,l:'進場情形',w:1,ph:'例：個案與家屬適應良好，後續依照顧計畫提供服務'}]},
+ late:{n:'未能時效內進場',br:5,f:[
+  {k:'reason',t:R,l:'未能進場原因',req:1,w:1,o:['本人或家屬要求延後','住院','時段無法配合','目前無合適人力','多次聯繫未果',OTHER]},
+  {k:'visit',t:D,l:'預計進場日'},{k:'assign',t:D,l:'派案（照會）日期'},{k:'due',t:D,l:'應進場期限',h:'依所在縣市的契約規定'}]},
+ incident:{n:'異常事件',src:1,f:[
+  {k:'phase',t:R,l:'發生時機',req:1,w:1,o:['服務期間','非服務期間']},
+  {k:'date',t:D,l:'發生日期',req:1},
+  {k:'kindA',t:C,l:'事件類型（可複選）',req:1,w:1,o:['跌倒','受傷','身體不適','走失','財物損壞或遺失','言語或肢體衝突','性騷擾',OTHER],if:f=>f.phase==='服務期間'},
+  {k:'kindB',t:C,l:'事件類型（可複選）',req:1,w:1,o:['疑似家庭暴力','疑似性侵害','自殺意念或行為','自傷','疑似疏忽照顧','跌倒或受傷',OTHER],if:f=>f.phase==='非服務期間'},
+  {k:'story',t:A,l:'事件經過',req:1,w:1,ph:'寫看到或聽到的事實，不寫推測'},
+  {k:'time',t:M,l:'發生時間'},{k:'place',t:T,l:'發生地點',ph:'例：住處浴室'},
+  {k:'act',t:C,l:'已採取的處置（可複選）',w:1,o:['通知家屬','撥打 119 送醫','陪同就醫','報警','完成責任通報','持續關懷觀察',OTHER]}]},
+ missed:{n:'服務未遇',src:1,f:[
+  {k:'date',t:D,l:'原定服務日期',req:1},
+  {k:'reason',t:R,l:'未遇情形',req:1,w:1,o:['按鈴及敲門均無人回應','外出未在家','本人或家屬臨時取消','本人拒絕服務',OTHER]},
+  {k:'from',t:M,l:'原定開始時間'},{k:'to',t:M,l:'原定結束時間'},
+  {k:'contact',t:A,l:'聯繫經過',w:1,ph:'例：現場等候 15 分鐘，電話聯繫案家後得知個案臨時就醫'},
+  {k:'next',t:R,l:'後續安排',w:1,o:['改期服務','取消當次服務','待聯繫確認']},
+  {k:'redo',t:D,l:'改期日期',h:'還沒約好可留空',if:f=>f.next==='改期服務'}]},
+ pause:{n:'暫停服務',src:1,f:[
+  {k:'start',t:D,l:'暫停起日',req:1},
+  {k:'reason',t:R,l:'暫停原因',req:1,w:1,o:['住院','出國','返鄉','短期入住機構','家屬自行照顧','本人或家屬要求',OTHER]},
+  {k:'resume',t:D,l:'預計恢復日'},
+  {k:'open',t:C,l:'還不知道恢復日',o:['註明「恢復日期尚未確定」'],if:f=>!f.resume}]},
+ resume:{n:'恢復服務',src:1,f:[
+  {k:'resume',t:D,l:'恢復服務日',req:1},
+  {k:'start',t:D,l:'原暫停起日'},
+  {k:'reason',t:R,l:'恢復原因',w:1,o:['出院返家','返國','返回住處','離開機構返家','家屬希望恢復服務',OTHER]},
+  {k:'same',t:R,l:'服務內容',w:1,o:['與暫停前相同','有調整']},
+  {k:'diff',t:A,l:'調整內容',must:1,w:1,if:f=>f.same==='有調整'}]},
+ end:{n:'結束服務',src:1,f:[
+  {k:'end',t:D,l:'結束服務日',req:1},
+  {k:'reason',t:R,l:'結束原因',req:1,w:1,o:['往生','入住機構','轉換服務單位','搬遷','改由家屬照顧','聘僱外籍看護','不再需要服務',OTHER]}]}
+};
+const s=v=>String(v??'').trim();
+const tail=v=>s(v).replace(/[。．.；;，,、\s]+$/,'');
+const half=v=>s(v).replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/　/g,' ');
+const isDate=v=>{const m=/^(\d{4,6})-(\d\d)-(\d\d)$/.exec(v||'');if(!m)return false;const d=new Date(+m[1],m[2]-1,+m[3]);return d.getMonth()===m[2]-1&&d.getDate()===+m[3]};
+const yearOk=v=>{const y=+v.split('-')[0];return y>=2000&&y<=2100};
+const roc=v=>{const[y,m,d]=v.split('-').map(Number);return`${y-1911}年${m}月${d}日（${'日一二三四五六'[new Date(y,m-1,d).getDay()]}）`};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hm=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+/* 單選或複選轉成文字：選「其他」時只輸出說明，不輸出「其他」兩字 */
+const pick=(f,k)=>f[k]===OTHER?tail(f[k+'X']):s(f[k]);
+const many=(f,k)=>(f[k]||[]).map(v=>v===OTHER?tail(f[k+'X']):v).join('、');
+
+/* 句子主詞已經是個案，原因或地點開頭又寫「個案」時去掉，避免「個案因個案住院」 */
+const noSubj=v=>tail(v).replace(/^(?:個案|案主)(?=本人)/,'').replace(/^(?:個案|案主)(?=[或及與和、])/,'本人').replace(/^(?:個案|案主)(?!管理|量|數)[的之]?/,'');
+
+function build(st,now=new Date()){
+  const e=[],w=[],ty=TYPES[st.type],f=st.f[st.type]||{},c=st.c,today=iso(now);
+  const er=(id,m)=>{if(!e.some(x=>x.id===id))e.push({id,m})};
+  const okD=(id,v,l,req)=>{if(!v){if(req)er(id,`請填${l}`);return false}if(!isDate(v)){er(id,`${l}不正確`);return false}if(!yearOk(v)){er(id,`${l}的年份請用西元，例如 ${now.getFullYear()}`);return false}return true};
+  const other=(id,o,k)=>{const v=o[k];if((Array.isArray(v)?v.includes(OTHER):v===OTHER)&&!tail(o[k+'X']))er(id+'X','選了「其他」，請寫說明')};
+  /* 各類型欄位：必填的要有值，選填的有填才檢查 */
+  const ok={};
+  for(const x of ty.f){if(x.if&&!x.if(f))continue;const v=f[x.k],id='f-'+x.k,need=x.req||x.must;
+    if(x.t===D)ok[x.k]=okD(id,v,x.l,need);
+    else if(x.t===C||x.t===R){if(need&&!(v||[]).length)er(id,`請選${x.l.replace('（可複選）','')}`);other(id,f,x.k)}
+    else if(need&&!s(v))er(id,`請填${x.l}`)}
+  /* 日期先後：兩邊都有填才比 */
+  const order=(a,b,msg,strict)=>{if(ok[a]&&ok[b]&&(strict?f[b]<=f[a]:f[b]<f[a]))er('f-'+b,msg)};
+  if(st.type==='pause')order('start','resume','預計恢復日要晚於暫停起日',1);
+  if(st.type==='resume')order('start','resume','恢復服務日要晚於原暫停起日',1);
+  if(st.type==='first')order('assign','visit','第一次進場日期不能早於派案日期');
+  if(st.type==='late'){order('assign','due','應進場期限不能早於派案日期');order('assign','visit','預計進場日不能早於派案日期');order('due','visit','預計進場日在期限內，不屬於「未能時效內進場」，請檢查日期',1)}
+  if(st.type==='missed'){if(f.to&&!f.from)er('f-from','填了結束時間，請補開始時間');if(f.from&&f.to&&f.to<=f.from)er('f-to','結束時間要晚於開始時間');order('date','redo','改期日期不能早於原定服務日期')}
+  /* 通知來源：全部選填 */
+  let cd=false;
+  if(ty.src){cd=okD('c-date',c.date,'接獲通知日期');
+    if(c.time&&!c.date)er('c-date','填了通知時間，請補日期');
+    other('c-who',c,'who');other('c-way',c,'way');if(c.who==='家屬')other('c-rel',c,'rel');
+    if(cd&&(c.date>today||(c.date===today&&c.time>hm(now))))w.push('接獲通知時間晚於現在，請再核對。')}
+  if(st.type==='first'&&ok.visit&&f.visit>today)er('f-visit','第一次進場日期不能晚於今天');
+  if(st.type==='late'&&ok.assign&&f.assign>today)er('f-assign','派案日期不能晚於今天');
+  if((st.type==='incident'||st.type==='missed')&&ok.date){const l=st.type==='incident'?'發生日期':'原定服務日期';
+    if(f.date>today)er('f-date',`${l}不能晚於今天`);
+    else if(cd&&(f.date>c.date||(st.type==='incident'&&f.date===c.date&&f.time&&c.time&&f.time>c.time)))er('c-date',st.type==='incident'?'接獲通知時間不能早於事件發生時間':'接獲通知日期不能早於原定服務日期')}
+  if(e.length)return{errors:e,warns:[],text:''};
+
+  /* 句型：沒填的部分整段省略 */
+  const L=[],why=noSubj(pick(f,'reason')),add=(label,v)=>{if(v)L.push(`${label}${v}。`)},on=(v,a,b='')=>v?a+v+b:'';
+  const who=c.who==='家屬'?(c.rel?'個案的'+pick(c,'rel'):'個案家屬'):pick(c,'who'),way=pick(c,'way');
+  const by=who?`${who}${way?`以${way}`:''}告知`:way?`${way}通知`:c.date?'通知':'';
+  const got=ty.src&&by?`${c.date?`${roc(c.date)}${c.time||''}，`:''}本單位接獲${by}，`:'';
+  const subj='個案';
+  switch(st.type){
+  case'pause':L.push(`${got}${subj}因${why}，自${roc(f.start)}起暫停居家服務。`+(f.resume?`預計${roc(f.resume)}恢復服務。`:(f.open||[]).length?'恢復日期尚未確定，確認後另行通報。':''));break;
+  case'resume':L.push(`${got}${subj}${on(why,'因','，')}自${roc(f.resume)}起恢復居家服務${f.start?`（原自${roc(f.start)}起暫停）`:''}。`+(f.same==='與暫停前相同'?'服務內容與暫停前相同。':''));if(f.same==='有調整')add('服務內容調整：',tail(f.diff));break;
+  case'end':L.push(`${got}${subj}因${why}，自${roc(f.end)}起結束居家服務。`);break;
+  case'first':{const at=roc(f.visit)+(f.vtime||'');L.push(f.assign?`本單位於${roc(f.assign)}接獲${subj}之派案，已於${at}完成第一次進場服務。`:`本單位已於${at}完成${subj}第一次進場服務。`);add('服務項目：',tail(f.items));add('進場情形：',tail(f.state));break}
+  case'late':L.push((f.assign?`本單位於${roc(f.assign)}接獲${subj}之派案，`:subj)+(f.due?`應於${roc(f.due)}以前完成第一次進場，`:'')+`因${why}，未能於時效內${f.due?'進場':'完成第一次進場'}。`+on(f.visit&&roc(f.visit),'預計於','進場服務。'));break;
+  case'adjust':L.push(`${got}${subj}${on(why,'因','，')}自${roc(f.date)}起調整${many(f,'what')||'服務內容'}。`);add('調整前：',tail(f.before));add('調整後：',tail(f.after));break;
+  case'incident':{const inS=f.phase==='服務期間';L.push(`${got}${subj}於${roc(f.date)}${f.time||''}${on(noSubj(f.place),'在')}發生異常事件（${f.phase}）。`);add('事件類型：',many(f,inS?'kindA':'kindB'));add('事件經過：',tail(f.story));add('已採取處置：',many(f,'act'));break}
+  case'missed':L.push(`${got}${subj}原定${roc(f.date)}${f.from||''}${on(f.to,'至')}之服務，因${why}，居服員到場後未能提供服務。`);add('聯繫經過：',tail(f.contact));
+    add('後續安排：',f.next==='改期服務'?(f.redo?`改至${roc(f.redo)}提供服務`:'改期服務'):f.next==='待聯繫確認'?'待與案家聯繫確認後安排':s(f.next));break}
+  add('補充說明：',tail(c.note));
+  const text=[`【${ty.n}通報】`,...L,CLOSING].join('\n');
+  if(/[A-Z][1289]\d{8}/i.test(half(text)))w.push('文字裡疑似有身分證字號，請確認是否需要刪除。');
+  return{errors:[],warns:w,text}
+}
+</script>
+
+<script>
+{
+const $=i=>document.getElementById(i),h=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+/* 舊試用版存過的資料已用不到，開啟時清掉 */
+try{for(const k of['ltc-notice-unit-v1','ltc-notice-price-v1'])localStorage.removeItem(k)}catch(e){}
+const blank=()=>({type:'adjust',c:{},f:{},sample:false});
+let st=blank(),made=false,edited=false;
+const F=()=>st.f[st.type]??=(st.type==='incident'?{phase:'服務期間'}:{});
+const lb=x=>x.l;
+const wrap=(id,x,inner,grp)=>grp?`<fieldset class="fd ${x.w?'w':''}" data-id="${id}"><legend class="lb">${lb(x)}</legend>${inner}<div class="er" id="${id}-e"></div></fieldset>`
+ :`<div class="fd ${x.w?'w':''}" data-id="${id}"><label class="lb" for="${id}">${lb(x)}</label>${inner}<div class="hint" id="${id}-h">${x.h||''}</div><div class="er" id="${id}-e"></div></div>`;
+/* p 是欄位前綴：f 類型欄位、c 共用欄位 */
+const box=p=>p==='c'?st.c:F();
+function field(p,x){const id=`${p}-${x.k}`,b=`data-p="${p}" data-k="${x.k}"`,v=box(p)[x.k];
+  if(x.t===R||x.t===C){const rd=x.t===R;
+    return wrap(id,x,`<div class="chips" id="${id}" tabindex="-1">${x.o.map((o,i)=>`<label><input type="${rd?'radio':'checkbox'}" name="${id}" id="${id}-${i}" value="${h(o)}" ${b} ${rd?(v===o?'checked':''):((v||[]).includes(o)?'checked':'')}><span>${h(o)}</span></label>`).join('')}</div>`
+     +(x.o.includes(OTHER)?`<div class="sub fd" data-id="${id}X" id="${id}X-w"><label class="lb" for="${id}X">「其他」說明</label><input type="text" id="${id}X" data-p="${p}" data-k="${x.k}X" value="${h(box(p)[x.k+'X'])}" autocomplete="off"><div class="er" id="${id}X-e"></div></div>`:''),1)}
+  if(x.t===A)return wrap(id,x,`<textarea id="${id}" rows="3" ${b} placeholder="${h(x.ph)}">${h(v)}</textarea>`);
+  return wrap(id,x,`<input type="${x.t===D?'date':x.t===M?'time':x.t}" id="${id}" ${b} value="${h(v)}" placeholder="${h(x.ph)}" autocomplete="off" ${x.t===D?'max="2100-12-31"':''}>`)}
+function drawTypes(){$('types').innerHTML=Object.entries(TYPES).map(([k,t])=>`<button type="button" role="radio" id="t-${k}" data-t="${k}" aria-checked="${k===st.type}" tabindex="${k===st.type?0:-1}" aria-label="${t.n}">${t.br?`<span>${t.n.slice(0,t.br)}</span><span>${t.n.slice(t.br)}</span>`:t.n}</button>`).join('')}
+function drawForm(){const t=TYPES[st.type],opt=t.f.filter(x=>!x.req);$('tName').textContent=t.n;$('form').innerHTML=t.f.filter(x=>x.req).map(x=>field('f',x)).join('')
+  +(st.type==='incident'?'<div class="law w">這段文字不能代替法定的責任通報。疑似家庭暴力、性侵害或自殺行為，請另依規定時限完成通報。</div>':'');
+  $('more').innerHTML=(opt.length?`<h3>${t.n}</h3>`+opt.map(x=>field('f',x)).join(''):'')
+  +(t.src?`<h3>誰通知的</h3><div class="fd w" data-id="c-date"><label class="lb" for="c-date">接獲通知時間</label><div class="dt"><input type="date" id="c-date" data-p="c" data-k="date" max="2100-12-31" value="${h(st.c.date)}"><input type="time" id="c-time" aria-label="接獲通知的時間" data-p="c" data-k="time" value="${h(st.c.time)}"><button class="btn" type="button" id="nowB">現在</button></div><div class="hint" id="c-date-h"></div><div class="er" id="c-date-e"></div></div>`
+   +[{k:'who',l:'通知人',t:R,w:1,o:WHO},{k:'rel',l:'與個案的關係',t:R,w:1,o:REL},{k:'way',l:'通知方式',t:R,w:1,o:WAY}].map(x=>field('c',x)).join(''):'')
+  +field('c',{k:'note',l:'補充說明',t:A,w:1});
+  vis()}
+/* 已填的選填項目數，收合時也看得到 */
+function count(){const f=F(),t=TYPES[st.type],has=v=>Array.isArray(v)?v.length>0:!!s(v);
+  const n=t.f.filter(x=>!x.req&&(!x.if||x.if(f))&&has(f[x.k])).length+(t.src?[st.c.date||st.c.time,st.c.who,st.c.way].filter(has).length:0)+[st.c.note].filter(has).length;
+  $('moreSum').textContent=n?`已填 ${n} 項`:''}
+const set=(id,on)=>{const n=document.querySelector(`.fd[data-id="${id}"]`);if(n)n.hidden=!on};
+function vis(){const f=F();for(const x of TYPES[st.type].f){if(x.if)set('f-'+x.k,x.if(f));if(x.o?.includes(OTHER)){const v=f[x.k];set(`f-${x.k}X`,x.t===C?(v||[]).includes(OTHER):v===OTHER)}
+    if(x.t===D)rocHint('f-'+x.k,f[x.k],x.h)}
+  set('c-rel',st.c.who==='家屬');for(const k of['who','rel','way'])set(`c-${k}X`,st.c[k]===OTHER);rocHint('c-date',st.c.date);count()}
+function rocHint(id,v,base){const n=$(id+'-h');if(n)n.textContent=isDate(v)&&yearOk(v)?roc(v):(base||'')}
+/* 結果區 */
+function say(html,bad){$('st').className=bad?'no':'';$('st').innerHTML=html}
+function warn(a){$('wn').hidden=!a.length;$('wn').innerHTML=a.map(x=>`<p>${h(x)}</p>`).join('')}
+function noErr(){document.querySelectorAll('.er').forEach(n=>n.textContent='');document.querySelectorAll('.bad').forEach(n=>n.classList.remove('bad'))}
+function wipe(msg){made=edited=false;$('out').value='';$('out').disabled=true;$('cp').disabled=true;warn([]);say(msg||(st.sample?'目前是虛構的範例資料，正式使用前請先清空。':'填好後按「生成通報文字」。'))}
+function stale(){if(!made||$('out').disabled)return;$('out').disabled=true;$('cp').disabled=true;say('資料改過了，請重新生成後再複製。',1)}
+function gen(){noErr();const r=build(st);
+  if(r.errors.length){wipe();for(const x of r.errors){const n=$(x.id+'-e');if(n)n.textContent=x.m;(document.querySelector(`.fd[data-id="${x.id}"]`)||$(x.id)?.closest('.fd'))?.classList.add('bad')}
+    if(r.errors.some(x=>$('more').querySelector(`.fd[data-id="${x.id}"]`)))$('moreBox').open=true;
+    say(`還有 ${r.errors.length} 個地方要處理，尚未產生文字：<ul>${r.errors.map(x=>`<li><button type="button" data-go="${x.id}">${h(x.m)}</button></li>`).join('')}</ul>`,1);return}
+  $('out').value=r.text;$('out').disabled=false;$('cp').disabled=false;made=true;edited=false;warn(r.warns);
+  say(st.sample?'已生成。內容含虛構的範例資料，請勿送出。':'已生成，請核對後複製。');
+  $('out').scrollIntoView({block:'nearest'})}
+function go(id){const n=$(id);if(!n)return;const t=n.classList.contains('chips')?n.querySelector('input'):n;t.scrollIntoView({block:'center'});t.focus({preventScroll:true})}
+function ask(q,y,fn){$('dq').textContent=q;$('dy').textContent=y;$('dy').onclick=()=>{$('dlg').close();fn()};$('dlg').showModal();$('dn').focus()}
+const filled=()=>[st.c,...Object.values(st.f)].some(o=>Object.entries(o).some(([k,v])=>k!=='phase'&&(Array.isArray(v)?v.length:s(v))));
+function drawAll(){drawTypes();drawForm()}
+function clearAll(){const type=st.type;st={...blank(),type};drawAll();noErr();wipe('已清空。')}
+function sample(){const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return iso(x)};
+  const S={pause:{start:d(0),reason:'住院',resume:d(14)},resume:{start:d(-15),resume:d(1),reason:'出院返家',same:'與暫停前相同'},end:{end:d(5),reason:'入住機構'},
+   first:{assign:d(-5),visit:d(-1),vtime:'09:00',items:'沐浴、備餐',state:'個案與家屬適應良好，後續依照顧計畫提供服務'},late:{assign:d(-9),due:d(-2),reason:'本人或家屬要求延後',visit:d(3)},
+   adjust:{date:d(7),what:['服務時段','服務頻率'],reason:'家屬工作時間變更',before:'每週一、三 09:00 至 10:00',after:'每週二、四、五 14:00 至 15:00'},
+   incident:{phase:'服務期間',date:d(-1),time:'09:10',place:'住處浴室',kindA:['跌倒'],story:'個案起身時腳滑跌坐在地，意識清楚，右手肘擦傷',act:['通知家屬','持續關懷觀察']},
+   missed:{date:d(-1),from:'08:30',to:'09:30',reason:'按鈴及敲門均無人回應',contact:'現場等候 15 分鐘，電話聯繫案家後得知個案臨時就醫',next:'改期服務',redo:d(2)}};
+  st.sample=true;st.f={[st.type]:S[st.type]};
+  const svc=['incident','missed'].includes(st.type);st.c={date:d(-1),time:'09:40',who:svc?'居服員':'家屬',rel:svc?'':'女兒',way:'電話',note:''};$('moreBox').open=true;drawAll();noErr();wipe()}
+/* 事件 */
+document.addEventListener('input',ev=>{const t=ev.target;
+  if(t.id==='out'){edited=true;return}
+  if(!t.dataset.p||(t.type==='radio'&&!t.checked))return;const o=box(t.dataset.p),k=t.dataset.k;
+  if(t.type==='checkbox'){const list=new Set(o[k]||[]);t.checked?list.add(t.value):list.delete(t.value);o[k]=[...document.getElementsByName(t.name)].map(n=>n.value).filter(v=>list.has(v))}else o[k]=t.value;
+  vis();stale()});
+document.addEventListener('click',ev=>{const n=ev.target;if(n.type==='radio'&&n.dataset.k!=='phase'){const o=box(n.dataset.p);if(o[n.dataset.k]===n.value){n.checked=false;delete o[n.dataset.k];vis();stale()}return}
+  const t=n.closest('button');if(!t)return;
+  if(t.dataset.t){if(t.dataset.t!==st.type){const act=()=>{st.type=t.dataset.t;drawTypes();drawForm();noErr();wipe();$('t-'+st.type).focus()};edited?ask('你改過的通報文字會消失，要切換類型嗎？','切換',act):act()}}
+  else if(t.dataset.go)go(t.dataset.go);
+  else if(t.id==='nowB'){const n=new Date();st.c.date=$('c-date').value=iso(n);if($('c-time'))st.c.time=$('c-time').value=hm(n);vis();stale()}});
+$('types').addEventListener('keydown',ev=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[ev.key];if(!d)return;ev.preventDefault();const k=Object.keys(TYPES);$('t-'+k[(k.indexOf(document.activeElement.dataset.t)+d+k.length)%k.length]).focus()});
+$('gen').onclick=()=>edited?ask('你改過的通報文字會被新的文字取代，要重新生成嗎？','重新生成',gen):gen();
+$('clr').onclick=()=>filled()||$('out').value?ask('要清空所有填寫內容和通報文字嗎？','清空',clearAll):clearAll();
+$('smp').onclick=()=>filled()?ask('目前填寫的內容會被範例取代，要繼續嗎？','帶入範例',sample):sample();
+$('dn').onclick=()=>$('dlg').close();
+$('cp').onclick=async()=>{const o=$('out');if(o.disabled||!s(o.value)){say('沒有可以複製的文字，請先生成。',1);return}
+  let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){try{o.focus();o.select();ok=document.execCommand('copy')}catch(_){}}
+  say(ok?(st.sample?'已複製。內容含虛構的範例資料，請勿送出。':'已複製，可以貼到通報系統或訊息。'):'無法自動複製，請長按或全選文字後手動複製。',!ok)};
+$('ver').textContent=VERSIONS[0][0];$('vers').innerHTML=VERSIONS.map(([v,t])=>`<p><b>${v}</b>　${t}</p>`).join('');
+const RENAMED={'個案或家屬要求':'本人或家屬要求','個案或家屬要求延後':'本人或家屬要求延後','個案住院':'住院','個案外出未在家':'外出未在家','個案或家屬臨時取消':'本人或家屬臨時取消','個案拒絕服務':'本人拒絕服務'};
+const start=d=>{if(d?.st){if(d.v!==VERSIONS[0][0])d.out='';const{type,c,f,sample}=d.st;st={...blank(),c:c||{},f:f||{},sample:!!sample};if(TYPES[type])st.type=type;for(const k of Object.keys(st.f))if(!TYPES[k])delete st.f[k]}for(const f of Object.values(st.f))if(RENAMED[f.reason])f.reason=RENAMED[f.reason];if(st.c.who==='A 單位個管員')st.c.who='A 單位個管師';delete st.c.rep;delete st.c.code;if(!WAY.includes(st.c.way))delete st.c.way;drawAll();wipe();if(d?.out){$('out').value=d.out;made=true;edited=!!d.edited;$('out').disabled=!!d.off;$('cp').disabled=!!d.off;if(d.off)say('資料改過了，請重新生成後再複製。',1);else{say('已還原剛才的內容，請核對後複製。');warn(d.w||[])}}};
+/* 草稿只放在這個分頁（sessionStorage），重新整理還在，關閉分頁就清掉 */
+const DK='ltc-notice-draft-v2';
+const keep=()=>{try{filled()||$('out').value?sessionStorage.setItem(DK,JSON.stringify({v:VERSIONS[0][0],st,out:$('out').value,edited,off:$('out').disabled,w:[...$('wn').children].map(n=>n.textContent)})):sessionStorage.removeItem(DK)}catch(e){}};
+for(const x of['input','click'])document.addEventListener(x,()=>setTimeout(keep,0));
+let draft=null;try{draft=JSON.parse(sessionStorage.getItem(DK))}catch(e){}
+start(draft);
+}
+</script>
+</body>
+</html>
+
